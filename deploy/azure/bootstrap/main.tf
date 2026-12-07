@@ -98,7 +98,7 @@ resource "azurerm_role_assignment" "terraform_state" {
 # -lock=false in the plan is what lets it do without write on the container. Reader alone is
 # not enough to read: azurerm refreshes a container app by listing its secrets, an action Reader
 # lacks, so the first plan after the app exists failed on it (mcp.azure.companygraph.io,
-# 2026-11-07). The role is Reader's one action plus exactly that one, and nothing else.
+# 2026-11-07). The role is Reader's one action plus exactly the ones a refresh asks, and nothing else.
 resource "azurerm_role_definition" "plan" {
   name              = "${var.resource_group_name} plan"
   scope             = azurerm_resource_group.this.id
@@ -107,9 +107,15 @@ resource "azurerm_role_definition" "plan" {
   # azurerm refreshes a storage table by reading its ACL, which Azure authorizes by the action
   # tables/getAcl/action: a control-plane action in spite of the data-plane request, so it sits
   # with the actions, where Azure refused it as a data action (2026-11-07). Contributor's * covers
-  # it and setAcl for the applying identity.
+  # it and setAcl for the applying identity. azurerm refreshes the registry's purge task by its
+  # details, which hold the encoded step and which Azure gives only to tasks/listDetails/action.
   permissions {
-    actions = ["*/read", "Microsoft.App/containerApps/listSecrets/action", "Microsoft.Storage/storageAccounts/tableServices/tables/getAcl/action"]
+    actions = [
+      "*/read",
+      "Microsoft.App/containerApps/listSecrets/action",
+      "Microsoft.Storage/storageAccounts/tableServices/tables/getAcl/action",
+      "Microsoft.ContainerRegistry/registries/tasks/listDetails/action",
+    ]
   }
 }
 
