@@ -158,27 +158,29 @@ test("a phase with no If not met section, as on an older core, draws exactly tod
 
 test("a neighborhood draws one hop both ways, the smallest groups first", () => {
   // The landscape pack's example (meta-model 0.89.0) holds the concept in two places the
-  // neighborhood now draws: a data object that realizes it and two systems that hold it.
+  // neighborhood now draws: a data object that realizes it and two systems that hold it; the flow
+  // pack's example (0.100.0) adds a flow data object that realizes it too.
   const d = diagram(s, { shape: "neighborhood", id: I("concepts/invoice") });
-  assert.deepEqual([d.title, d.edges, d.omitted], ["Invoice", 11, 0]);
+  assert.deepEqual([d.title, d.edges, d.omitted], ["Invoice", 12, 0]);
   assert.deepEqual(lines(d), [
     "flowchart LR",
     '  n0["<small>«concept»</small><br/><b>Invoice</b>"]', '  n1["<small>«domain»</small><br/>Invoicing"]', '  n2["<small>«source»</small><br/>Local"]',
-    '  n3["<small>«concept»</small><br/>Credit note"]', '  n4["<small>«data-object»</small><br/>Invoice record"]', '  n5["<small>«system»</small><br/>Billing service"]',
-    '  n6["<small>«system»</small><br/>Invoice mailer"]', '  n7["<small>«feature»</small><br/>Billing run"]', '  n8["<small>«feature»</small><br/>Credit notes"]',
-    '  n9["<small>«concept»</small><br/>Billing period"]', '  n10["<small>«concept»</small><br/>Customer"]', '  n11["<small>«concept»</small><br/>Invoice line"]',
-    '  n0 -->|"domain"| n1', '  n0 -->|"source"| n2', '  n3 -->|"Relations.Concept"| n0', '  n4 -->|"realizes"| n0',
-    '  n5 -->|"Holds.Concept"| n0', '  n6 -->|"Holds.Concept"| n0', '  n7 -->|"concepts"| n0', '  n8 -->|"concepts"| n0',
-    '  n0 -->|"Relations.Concept"| n9', '  n0 -->|"Relations.Concept"| n10', '  n0 -->|"Relations.Concept"| n11',
+    '  n3["<small>«concept»</small><br/>Credit note"]', '  n4["<small>«system»</small><br/>Billing service"]', '  n5["<small>«system»</small><br/>Invoice mailer"]',
+    '  n6["<small>«feature»</small><br/>Billing run"]', '  n7["<small>«feature»</small><br/>Credit notes"]', '  n8["<small>«flow-data-object»</small><br/>Disputed invoice"]',
+    '  n9["<small>«data-object»</small><br/>Invoice record"]', '  n10["<small>«concept»</small><br/>Billing period"]', '  n11["<small>«concept»</small><br/>Customer"]',
+    '  n12["<small>«concept»</small><br/>Invoice line"]',
+    '  n0 -->|"domain"| n1', '  n0 -->|"source"| n2', '  n3 -->|"Relations.Concept"| n0', '  n4 -->|"Holds.Concept"| n0',
+    '  n5 -->|"Holds.Concept"| n0', '  n6 -->|"concepts"| n0', '  n7 -->|"concepts"| n0', '  n8 -->|"realizes"| n0',
+    '  n9 -->|"realizes"| n0', '  n0 -->|"Relations.Concept"| n10', '  n0 -->|"Relations.Concept"| n11', '  n0 -->|"Relations.Concept"| n12',
   ]);
   assert.deepEqual(d.nodes[0], { node: "n0", id: I("concepts/invoice"), title: "Invoice", type: "concept" });
   assert.deepEqual(d.links, [
     { from: "n0", to: "n1", label: "domain" }, { from: "n0", to: "n2", label: "source" },
-    { from: "n3", to: "n0", label: "Relations.Concept" }, { from: "n4", to: "n0", label: "realizes" },
-    { from: "n5", to: "n0", label: "Holds.Concept" }, { from: "n6", to: "n0", label: "Holds.Concept" },
-    { from: "n7", to: "n0", label: "concepts" }, { from: "n8", to: "n0", label: "concepts" },
-    { from: "n0", to: "n9", label: "Relations.Concept" }, { from: "n0", to: "n10", label: "Relations.Concept" },
-    { from: "n0", to: "n11", label: "Relations.Concept" },
+    { from: "n3", to: "n0", label: "Relations.Concept" }, { from: "n4", to: "n0", label: "Holds.Concept" },
+    { from: "n5", to: "n0", label: "Holds.Concept" }, { from: "n6", to: "n0", label: "concepts" },
+    { from: "n7", to: "n0", label: "concepts" }, { from: "n8", to: "n0", label: "realizes" },
+    { from: "n9", to: "n0", label: "realizes" }, { from: "n0", to: "n10", label: "Relations.Concept" },
+    { from: "n0", to: "n11", label: "Relations.Concept" }, { from: "n0", to: "n12", label: "Relations.Concept" },
   ]);
   assert.ok(d.links.every((l) => l.from === "n0" || l.to === "n0"), "every link of the neighborhood touches the middle");
 });
@@ -292,10 +294,13 @@ test("a concept outside the domain that belongs to no domain is drawn by its tit
   assert.ok(d.mermaid.split("\n").includes(`  class ${stray.node}["Stray"]`), d.mermaid);
 });
 
-test("the schemas draw every type, each declared reference with its multiplicity and each nesting, and leave out what every type declares", () => {
+test("the schemas draw every type of core, each declared reference with its multiplicity and each nesting, and leave out what every type declares", () => {
+  // The example takes four packs since meta-model 0.100.0 (the flow pack), and its 53 types are
+  // more than one picture holds, so the schemas with no unit draw core alone, 37 types here.
   const d = diagram(s, { shape: "schema" });
-  assert.equal(d.title, null);
-  assert.deepEqual(d.nodes.map((n) => n.title), s.schemas.map((x) => typeOfAddress(x.address)).sort());
+  assert.equal(d.title, "core");
+  assert.equal(d.unit, "core");
+  assert.deepEqual(d.nodes.map((n) => n.title), s.schemas.filter((x) => x.address.startsWith("core/")).map((x) => typeOfAddress(x.address)).sort());
   assert.deepEqual(d.nodes[0], { node: "n0", id: "core/achievement-kind", title: "achievement-kind", type: "schema",
     url: `https://github.com/companygraph/meta-model/blob/${COMMIT}/core/achievement-kind-schema.md` });
   // Every type but the source's own declares `source`, so it is said once and drawn by none,
@@ -312,7 +317,7 @@ test("the schemas draw every type, each declared reference with its multiplicity
   assert.ok(lines(d).includes(`  ${at("experience")} --* ${at("profile")} : nested-in`), d.mermaid);
   assert.deepEqual(d.links.find((l) => l.label === "nested-in"), { from: at("experience"), to: at("profile"), label: "nested-in" });
   assert.equal(d.edges, d.links.length);
-  assert.ok(d.omitted >= s.schemas.length - 1, "every left-out source declaration is counted");
+  assert.ok(d.omitted >= d.nodes.length, "every left-out source declaration is counted");
   assert.ok(!d.mermaid.includes("«"), d.mermaid);
 });
 
@@ -365,9 +370,16 @@ test("core as a unit draws core alone", () => {
 });
 
 test("a meta-model within the limit is drawn whole, and says which units it is made of", () => {
-  const d = diagram(s, { shape: "schema" });
+  // The reference instance takes no pack, so its 16 types are drawn whole. The example takes four
+  // packs since meta-model 0.100.0 and holds 53 types, past the limit of 50: the schemas with no
+  // unit then draw core alone, 37 types, and name flow, landscape, organization and requirements.
+  const whole = instanceSnapshot(), d = diagram(whole, { shape: "schema" });
   assert.equal(d.unit, undefined);
-  assert.deepEqual(d.units, unitsOf(s));
+  assert.deepEqual(d.units, unitsOf(whole));
+  assert.deepEqual(d.units, [{ unit: "core", types: 16 }]);
+  const example = diagram(s, { shape: "schema" });
+  assert.deepEqual([example.unit, example.nodes.length], ["core", 37]);
+  assert.deepEqual(example.units.map((u) => u.unit), ["core", "flow", "landscape", "organization", "requirements"]);
   assert.equal(diagram(s, { shape: "schema", type: "phase" }).unit, undefined);
   assert.equal(diagram(s, { shape: "concepts" }).units, undefined);
 });
@@ -379,14 +391,14 @@ test("a meta-model past the limit draws core alone and names the units it left o
   assert.deepEqual([d.title, d.unit], ["core", "core"]);
   assert.ok(d.nodes.every((n) => of[n.title] === "core"));
   assert.deepEqual(d.units, unitsOf(big));
-  assert.deepEqual(d.units.map((u) => u.unit), ["core", "landscape", "organization", "requirements", "software"]);
+  assert.deepEqual(d.units.map((u) => u.unit), ["core", "flow", "landscape", "organization", "requirements", "software"]);
   assert.equal(d.mermaid, diagram(big, { shape: "schema", unit: "core" }).mermaid);
   assert.equal(diagram(big, { shape: "schema", unit: "software" }).unit, "software");
   assert.equal(diagram(big, { shape: "schema", type: "phase" }).title, "phase");
 });
 
 test("a unit the model does not have, a unit beside a type and a unit for another shape are refused by name", () => {
-  refused(() => diagram(s, { shape: "schema", unit: "software" }), "invalid_argument", { argument: "unit", reason: "one of core, landscape, organization, requirements" });
+  refused(() => diagram(s, { shape: "schema", unit: "software" }), "invalid_argument", { argument: "unit", reason: "one of core, flow, landscape, organization, requirements" });
   refused(() => diagram(s, { shape: "schema", type: "phase", unit: "core" }), "invalid_argument", { argument: "unit", reason: "not taken with type" });
   refused(() => diagram(s, { shape: "concepts", unit: "core" }), "invalid_argument", { argument: "unit", reason: "not taken by concepts" });
 });

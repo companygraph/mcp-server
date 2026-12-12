@@ -174,7 +174,8 @@ test("a reference whose type is read from its row carries to: null, by and in na
   // rule's and a control's Applies to since core 0.53.0. The requirements pack's requirement
   // (meta-model 0.94.0) declares the form without `in`, since a feature, a product and a use
   // case are owned by nothing, so its relation names the type column and no owner column.
-  const rowTyped = [["question", "Rests on.Entity"], ["decision", "Bears on.Entity"], ["rule", "Applies to.Entity"], ["control", "Applies to.Entity"]];
+  // The flow pack's flow (Realizes) and step (Sends), meta-model 0.100.0, declare it with `in` too.
+  const rowTyped = [["question", "Rests on.Entity"], ["decision", "Bears on.Entity"], ["rule", "Applies to.Entity"], ["control", "Applies to.Entity"], ["flow", "Realizes.Entity"], ["step", "Sends.Entity"]];
   for (const [from, via] of rowTyped)
     assert.deepEqual(find(relations, from, via), { from, via, to: null, form: "ref", by: "Type", in: "Owner", array: false, required: true, min: 0, max: null });
   assert.deepEqual(find(relations, "requirement", "Applies to.Entity"), { from: "requirement", via: "Applies to.Entity", to: null, form: "ref", by: "Type", in: null, array: false, required: true, min: 0, max: null });
