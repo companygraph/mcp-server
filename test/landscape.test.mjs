@@ -45,7 +45,8 @@ test("list_references shows a feature's inverse edge from the system that realiz
 });
 
 test("the diagram tool, which names its shapes and packs, still draws the example that takes a third pack", () => {
-  const schemas = diagram(s, { shape: "schema" });
+  // The example is past the picture's limit since the flow pack (0.100.0), so the landscape's types are asked for as a unit.
+  const schemas = diagram(s, { shape: "schema", unit: "landscape" });
   for (const t of LANDSCAPE) assert.ok(schemas.nodes.some((n) => n.title === t), `the schema diagram draws ${t}`);
   const org = diagram(s, { shape: "organization" });
   assert.ok(org.edges > 0, "the organization shape is unmoved");

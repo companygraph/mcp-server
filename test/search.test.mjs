@@ -124,9 +124,10 @@ test("validated in the open finds the experience whose bullets hold validation, 
   // and profiles take it to 53 of 104, past half, and "in" is common; 0.89.0's product kinds,
   // systems, data object and service grow it again (the pin is 0.90.0), "in" falls back to half
   // or fewer of the entities, and it is required; 0.94.0's use cases and requirement grow it once
-  // more, "in" stands in more than half, and it is common. "the" stays common. A common or required word is reported
+  // more, "in" stands in more than half, and it is common; 0.100.0's flows, steps, flow data objects
+  // and step kinds grow it again, "in" falls back to half or fewer, and it is required. "the" stays common. A common or required word is reported
   // the same way, so the results below are unmoved either way.
-  assert.deepEqual(r.words.map((w) => w.common), [false, true, true, false, false]);
+  assert.deepEqual(r.words.map((w) => w.common), [false, false, true, false, false]);
   // withHeadlines() adds pages with no `id:`, so each one's id is its address.
   assert.deepEqual(r.results.map((x) => x.id), ["profiles/nils-aker/experiences/2024-open-review"]);
   assert.deepEqual(r.results[0].matched, [{ where: "name", key: null }, { where: "section", key: "Achievements" }], "open in the name, the rest in the bullets");
@@ -192,9 +193,10 @@ test("an entity whose name matched stands first, before every entity that only m
     const r = search(s, "Reviewer", { match });
     // The name tier holds the seat alone in text mode; in words mode "Reviewer" asks for the stem
     // "review", which core 0.53.0's control and rule carry in their names too, and so does the example's
-    // KPI Review Escapes since meta-model v0.72.0.
+    // KPI Review Escapes since meta-model v0.72.0, and the flow pack's example (0.100.0) holds a step
+    // Review the change and the flow data objects Review findings and Reviewed change.
     const tier = r.results.filter((x) => x.matched[0].where === "name");
-    assert.deepEqual(tier.map((x) => x.type), match === "words" ? ["control", "kpi", "rule", "seat"] : ["seat"], match);
+    assert.deepEqual(tier.map((x) => x.type), match === "words" ? ["control", "flow-data-object", "flow-data-object", "kpi", "rule", "seat", "step"] : ["seat"], match);
     assert.ok(tier.some((x) => x.id === REVIEWER), match);
     assert.deepEqual(r.results.slice(0, tier.length), tier, `${match}: the name tier stands first`);
     const rest = r.results.slice(tier.length);

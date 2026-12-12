@@ -608,32 +608,30 @@ Every type, the entity that came into the model last first: the ten newest entit
     "type": null,
     "entities": [
       {
-        "id": "01a17b8e-0a98-7c35-8952-3016e0a011a9",
-        "type": "use-case-realization",
-        "name": "Not started",
-        "tagline": "At least one step of the main success scenario is not built yet.",
-        "owner": null,
-        "created": "2026-10-27T04:11:08.824Z",
+        "id": "01a26a19-550d-7fda-8eea-6427e8c2f0e3",
+        "type": "flow-data-object",
+        "name": "Credit note",
+        "tagline": "The credit note issued against the disputed invoice, computed from the corrected usage or the corrected rule.",
+        "owner": "01a26a19-537f-7405-ac69-458c39ecfad4",
+        "created": "2026-12-12T11:52:54.797Z",
         "fields": {
-          "rank": "10",
-          "evidence": "none"
+          "realizes": "Credit note"
         }
       },
       {
-        "id": "01a17b8e-0a61-7da5-90bd-7b421db1b2cc",
-        "type": "use-case-realization",
-        "name": "Main scenario runs",
-        "tagline": "The main success scenario runs from the trigger to the goal, and the use case does not yet run end to end.",
-        "owner": null,
-        "created": "2026-10-27T04:11:08.769Z",
+        "id": "01a26a19-54d6-7832-9839-0079c3897052",
+        "type": "flow-data-object",
+        "name": "Disputed invoice",
+        "tagline": "An issued invoice a customer disputes a charge on, as it was issued.",
+        "owner": "01a26a19-537f-7405-ac69-458c39ecfad4",
+        "created": "2026-12-12T11:52:54.742Z",
         "fields": {
-          "rank": "20",
-          "evidence": "satisfies"
+          "realizes": "Invoice"
         }
       }
     ],
     "page": {
-      "total": 122,
+      "total": 157,
       "returned": 2,
       "hasMore": true,
       "nextCursor": "eyJvIjoyLCJjIjoiMDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWYwMTIzNDU2NyJ9"
@@ -1835,8 +1833,8 @@ The organization pack as the example takes it: its own types, the core types the
         "types": 37
       },
       {
-        "unit": "landscape",
-        "types": 5
+        "unit": "flow",
+        "types": 4
       }
     ],
     "edges": 9,
