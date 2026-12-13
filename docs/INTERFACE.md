@@ -1959,7 +1959,7 @@ A refused call is a tool error. Its text is a sentence for a reader, and its str
 | `invalid_argument` | an argument missing, of the wrong type or outside its enumeration; an empty query, neither id nor type and name, a direction with nothing to be relative to | `argument`, `reason` |
 | `invalid_cursor` | a cursor this server did not write, or one from another commit | `reason`: `malformed` or `other_commit` |
 | `unsupported_snapshot` | the snapshot predates what the tool reads | `missing` |
-| `cannot_draw` | a diagram would draw nothing, or more nodes than it holds | `shape`, `reason`: `too_large`, `empty`, `unreadable` or `unrealized`, `nodes`, `limit` |
+| `cannot_draw` | a diagram would draw nothing or more than it holds, a flow's path cannot be followed, or no flow realizes the phase or process named | `shape`, `reason`: `too_large`, `empty`, `unreadable` or `unrealized`, `nodes`, `limit` |
 | `no_creation_time` | an order by when entities came into the model, over a list whose ids carry no time | `order`: `newest` or `oldest`, `type`: the type named or null |
 
 `unreadable` and `unrealized` are additions to the values of `reason` that `cannot_draw` carries, made for the steps diagram; the keys of its details are unchanged.

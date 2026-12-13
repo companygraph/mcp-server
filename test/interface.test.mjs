@@ -51,7 +51,7 @@ test("the diagram paragraph names every shape", () => {
   assert.ok(text.includes("a concepts, process, schema, aggregate, flow, lifecycle, organization, holds, scenario, requirements or steps diagram with nothing to draw"), "the empty sentence names every shape that can be empty");
   assert.ok(text.includes("a steps diagram its steps and gateways, its parties not counted"), "the steps diagram says what its fifty count");
   // The refusal table names every reason a picture is refused for, and says the two a flow brought are additions.
-  assert.ok(text.includes("| `cannot_draw` | a diagram would draw nothing, or more nodes than it holds | `shape`, `reason`: `too_large`, `empty`, `unreadable` or `unrealized`, `nodes`, `limit` |"), "the cannot_draw row names the four reasons");
+  assert.ok(text.includes("| `cannot_draw` | a diagram would draw nothing or more than it holds, a flow's path cannot be followed, or no flow realizes the phase or process named | `shape`, `reason`: `too_large`, `empty`, `unreadable` or `unrealized`, `nodes`, `limit` |"), "the cannot_draw row names the four reasons");
   assert.ok(text.includes("`unreadable` and `unrealized` are additions to the values of `reason`"), "the two new reasons are said to be additions");
   assert.ok(text.includes("`usecase` and `scenario` are refused with `unknown_type` on an instance without the requirements pack and with `invalid_argument` on `id` for an id that is no use case; `requirements` the same for an id that is no feature, product, use case or requirement"), "the refusal sentence of the three shapes");
 });

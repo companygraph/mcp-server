@@ -296,6 +296,8 @@ test("the limit counts the steps and the gateways, and no party", () => {
   assert.deepEqual(lines(fifty).filter((line) => /^ {2}g\d+\{/.test(line)), ['  g0{"Which?"}', '  g1{"X"}']);
   // Forty-nine with the same are fifty-one, and are refused.
   refused(() => steps(withSteps(49, true), credit), "cannot_draw", { shape: "steps", reason: "too_large", nodes: 51, limit: 50 });
+  // The sentence says what is counted: a gateway is a box and no node.
+  assert.throws(() => steps(withSteps(49, true), credit), { message: "the steps diagram would draw 51 steps and gateways, more than the 50 it holds" });
   // A party is no box the limit counts: fifty boxes with a party to send to are drawn.
   const m = withSteps(48, true);
   m.entities.find((e) => e.id === "chain-47").fields["message-to"] = "Someone";
