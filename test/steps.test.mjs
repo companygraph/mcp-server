@@ -4,9 +4,12 @@
 // exactly what is sent and a line out of place is a different picture.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { BpmnModdle as Reader } from "bpmn-moddle";
 import { diagram, label } from "../lib/diagram.mjs";
 import { ModelError } from "../lib/errors.mjs";
-import { exampleSnapshot, instanceSnapshot, idAt } from "./helpers.mjs";
+import { exampleSnapshot, instanceSnapshot, idAt, fixtureRoot } from "./helpers.mjs";
 
 const s = exampleSnapshot();
 const I = (address) => idAt(s, address);
@@ -457,4 +460,66 @@ test("a step with two rows and no question has two entries in the path, neither 
     { from: asking.id, to: S("build-a-change", "fix-the-findings"), when: null },
   ]);
   assert.deepEqual(d.asks, []);
+});
+
+// The flow's file, only where the call asks for it, and what its elements stand for.
+const FLOWS = ["build-a-change", "credit-a-charge", "publish-a-release"];
+// The meta-model's kept file of each flow, fetched with the release it was written by, found
+// by the flow's slug.
+const kept = path.join(fixtureRoot, "verify", "fixtures", "flows");
+const keptFile = (slug) => fs.readFileSync(path.join(kept, fs.readdirSync(kept).find((f) => f.startsWith(`${slug}.`))), "utf8");
+const withFile = (slug) => diagram(s, { shape: "steps", id: F(slug), file: true });
+
+test("the file is the meta-model's, byte for byte", () => {
+  for (const slug of FLOWS) assert.equal(withFile(slug).xml, keptFile(slug), slug);
+});
+
+test("the reader the viewer is built on opens every flow of the example with no warning", async () => {
+  for (const slug of FLOWS) {
+    const { warnings } = await new Reader().fromXML(withFile(slug).xml);
+    assert.equal(warnings.length, 0, `${slug}: ${warnings.map((w) => w.message).join("; ")}`);
+  }
+});
+
+test("every element is in the file and stands for the entity it names", () => {
+  for (const slug of FLOWS) {
+    const d = withFile(slug);
+    for (const { element } of d.elements) assert.ok(d.xml.includes(`id="${element}"`), `${slug}: ${element}`);
+    // The pool comes first and stands for the flow; a step's element is its node's entity.
+    assert.equal(d.elements[0].id, F(slug), slug);
+    const stepIds = new Set(d.nodes.filter((n) => n.type === "step").map((n) => n.id));
+    assert.deepEqual(d.elements.filter((e) => stepIds.has(e.id)).map((e) => e.id), d.nodes.filter((n) => n.type === "step").map((n) => n.id), slug);
+    assert.equal(new Set(d.elements.map((e) => e.element)).size, d.elements.length, slug);
+  }
+  // The example's flow with lanes that are seats, data and another flow, whole: the pool, the two
+  // lanes that are seats and not the one that is a name only, the steps, one data reference for
+  // each step and data object it uses, those of one data object sharing its id, and the other flow.
+  const d = withFile("build-a-change");
+  const B = (slug) => S("build-a-change", slug);
+  const D = (slug) => I(`flows/build-a-change/flow-data-objects/${slug}`);
+  assert.deepEqual(d.elements.map((e) => e.id), [
+    F("build-a-change"),
+    I("seats/backend-engineer"), I("seats/reviewer"),
+    B("specification-approved"), B("write-the-change"), B("run-the-suite"), B("review-the-change"),
+    B("write-the-draft-page"), B("read-the-draft-page"), B("change-handed-to-release"), B("fix-the-findings"),
+    D("specification"), D("reviewed-change"), D("reviewed-change"), D("reviewed-change"), D("review-findings"),
+    D("specification"), D("draft-page"), D("draft-page"), D("review-findings"), D("reviewed-change"),
+    F("publish-a-release"),
+  ]);
+  // An outside party is no element: the flow that holds one lists none for it.
+  const credit = withFile("credit-a-charge");
+  assert.ok(credit.elements.every((e) => s.entities.some((x) => x.id === e.id)));
+});
+
+test("an answer carries no file unless it is asked for", () => {
+  for (const d of [steps(s, F("build-a-change")), diagram(s, { shape: "steps", id: F("build-a-change"), file: false })]) {
+    assert.equal(d.xml, undefined);
+    assert.equal(d.elements, undefined);
+    assert.ok(!("xml" in d) && !("elements" in d));
+  }
+});
+
+test("file is steps' alone", () => {
+  for (const file of [true, false])
+    refused(() => diagram(s, { shape: "process", id: I("processes/delivery"), file }), "invalid_argument", { argument: "file", reason: "not taken by process" });
 });

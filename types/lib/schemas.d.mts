@@ -581,6 +581,11 @@ export declare const OUTPUTS: {
             }, z.core.$strict>;
             name: z.ZodNullable<z.ZodString>;
         }, z.core.$strict>>>;
+        xml: z.ZodOptional<z.ZodString>;
+        elements: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            element: z.ZodString;
+            id: z.ZodString;
+        }, z.core.$strict>>>;
         edges: z.ZodNumber;
         omitted: z.ZodNumber;
     } & {

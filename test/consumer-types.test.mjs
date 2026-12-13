@@ -42,10 +42,13 @@ diagram(s, { shape: "process" });
 diagram(s, { shape: "concepts", id: "x" });
 // @ts-expect-error a shape the tool does not draw
 diagram(s, { shape: "map" });
+const xml: string | undefined = diagram(s, { shape: "steps", id: "x", file: true }).xml;
+// @ts-expect-error only steps takes a file
+diagram(s, { shape: "process", id: "x", file: true });
 // @ts-expect-error an id is a string
 fetchEntity(s, 1);
 
-export { text, notText, name, shape, everyType, notEveryType };
+export { text, notText, name, shape, everyType, notEveryType, xml };
 `;
 
 test("a strict TypeScript consumer of the packed package types every subpath and refuses a wrong call", () => {

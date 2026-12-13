@@ -77,8 +77,12 @@ export declare function processDiagram(s: {
     edges: Edge[];
 }, id: string): Drawing;
 export type DiagramRequest = {
-    shape: Exclude<DiagramKind, "concepts" | "schema" | "organization">;
+    shape: Exclude<DiagramKind, "concepts" | "schema" | "organization" | "steps">;
     id: string;
+} | {
+    shape: "steps";
+    id: string;
+    file?: boolean | undefined;
 } | {
     shape: "organization";
     id?: string | undefined;
@@ -91,7 +95,8 @@ export type DiagramRequest = {
     unit?: string | undefined;
 };
 /**
- * @typedef {{ shape: Exclude<DiagramKind, "concepts" | "schema" | "organization">; id: string }
+ * @typedef {{ shape: Exclude<DiagramKind, "concepts" | "schema" | "organization" | "steps">; id: string }
+ *   | { shape: "steps"; id: string; file?: boolean | undefined }
  *   | { shape: "organization"; id?: string | undefined }
  *   | { shape: "concepts"; domain?: string | undefined }
  *   | { shape: "schema"; type?: string | undefined; unit?: string | undefined }} DiagramRequest
