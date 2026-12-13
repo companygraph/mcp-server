@@ -481,10 +481,37 @@ test("the reader the viewer is built on opens every flow of the example with no 
   }
 });
 
-test("every element is in the file and stands for the entity it names", () => {
+// Every element of a file as the reader reads it, by id: the kinds of the elements that carry
+// each id, without the namespace's prefix, each element counted once however often another
+// refers to it.
+const kindsById = async (xml) => {
+  const { rootElement } = await new Reader().fromXML(xml);
+  const seen = new Set(), found = new Map();
+  const walk = (v) => {
+    if (!v || typeof v !== "object" || seen.has(v)) return;
+    seen.add(v);
+    if (Array.isArray(v)) { v.forEach(walk); return; }
+    if (typeof v.$type === "string" && typeof v.id === "string") found.set(v.id, [...(found.get(v.id) ?? []), v.$type.replace(/^[^:]+:/, "")]);
+    for (const k of Object.keys(v)) if (!k.startsWith("$")) walk(v[k]);
+  };
+  walk(rootElement);
+  return found;
+};
+// The kind of element that stands for each type of entity: a flow is a pool, its own or another's,
+// a seat a lane, a step a task or an event, and a data object a reference to it.
+const KIND_OF = { flow: /^Participant$/, seat: /^Lane$/, step: /^(\w*Task|SubProcess|CallActivity|\w*Event)$/, "flow-data-object": /^DataObjectReference$/ };
+
+test("every element is in the file and stands for the entity it names", async () => {
+  const typeOf = new Map(s.entities.map((e) => [e.id, e.type]));
   for (const slug of FLOWS) {
     const d = withFile(slug);
-    for (const { element } of d.elements) assert.ok(d.xml.includes(`id="${element}"`), `${slug}: ${element}`);
+    const kinds = await kindsById(d.xml);
+    // Each element is the id of exactly one element of the file, of the kind its entity stands as.
+    for (const { element, id } of d.elements) {
+      const of = kinds.get(element) ?? [];
+      assert.equal(of.length, 1, `${slug}: ${element} is ${of.join(", ") || "nothing"}`);
+      assert.match(of[0], KIND_OF[typeOf.get(id)], `${slug}: ${element}, a ${typeOf.get(id)}, is ${of[0]}`);
+    }
     // The pool comes first and stands for the flow; a step's element is its node's entity.
     assert.equal(d.elements[0].id, F(slug), slug);
     const stepIds = new Set(d.nodes.filter((n) => n.type === "step").map((n) => n.id));
