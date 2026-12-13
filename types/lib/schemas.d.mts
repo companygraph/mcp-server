@@ -559,6 +559,28 @@ export declare const OUTPUTS: {
             handling: z.ZodString;
         }, z.core.$strict>>>;
         actor: z.ZodOptional<z.ZodString>;
+        path: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            from: z.ZodString;
+            to: z.ZodString;
+            when: z.ZodNullable<z.ZodString>;
+        }, z.core.$strict>>>;
+        asks: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            step: z.ZodString;
+            question: z.ZodString;
+        }, z.core.$strict>>>;
+        splits: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        joins: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        messages: z.ZodOptional<z.ZodArray<z.ZodObject<{
+            from: z.ZodObject<{
+                id: z.ZodNullable<z.ZodString>;
+                name: z.ZodString;
+            }, z.core.$strict>;
+            to: z.ZodObject<{
+                id: z.ZodNullable<z.ZodString>;
+                name: z.ZodString;
+            }, z.core.$strict>;
+            name: z.ZodNullable<z.ZodString>;
+        }, z.core.$strict>>>;
         edges: z.ZodNumber;
         omitted: z.ZodNumber;
     } & {

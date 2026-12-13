@@ -346,3 +346,77 @@ test("steps refuses what it cannot draw", () => {
   // Fifty-one steps in one line are more than a picture holds.
   refused(() => steps(withSteps(51), credit), "cannot_draw", cannot("too_large", 51));
 });
+
+// What a client words the picture from: every id an entity's, by the snapshot's own pages.
+test("the path is every row of Leads to with its answer", () => {
+  const d = steps(s, F("build-a-change"));
+  const B = (slug) => S("build-a-change", slug);
+  const row = (from, to, when = null) => ({ from: B(from), to: B(to), when });
+  assert.deepEqual(d.path, [
+    row("specification-approved", "write-the-change"),
+    row("write-the-change", "run-the-suite"),
+    row("run-the-suite", "review-the-change"),
+    row("review-the-change", "write-the-draft-page", "yes"),
+    row("review-the-change", "fix-the-findings", "no"),
+    row("write-the-draft-page", "read-the-draft-page"),
+    row("read-the-draft-page", "change-handed-to-release"),
+    row("fix-the-findings", "run-the-suite"),
+  ]);
+  // One entry for each row of each step's table.
+  const rows = s.entities.filter((e) => e.type === "step" && e.owner === F("build-a-change"))
+    .reduce((n, e) => n + (e.sections.find((x) => x.heading === "Leads to")?.tables[0].rows.length ?? 0), 0);
+  assert.equal(d.path.length, rows);
+  assert.deepEqual(d.asks, [{ step: B("review-the-change"), question: "Change accepted?" }]);
+  assert.deepEqual([d.splits, d.joins], [[], []]);
+  // No other shape's answer carries them.
+  const other = diagram(s, { shape: "process", id: I("processes/delivery") });
+  for (const field of ["path", "asks", "splits", "joins", "messages"]) assert.ok(!(field in other), field);
+});
+
+test("a question, a split and a join are named by their steps", () => {
+  // a clone with `split` and `join` set beside the example's question
+  const m = structuredClone(s);
+  const B = (slug) => S("build-a-change", slug);
+  of(m, B("write-the-change")).fields.split = "parallel";
+  of(m, B("run-the-suite")).fields.join = "parallel";
+  const d = steps(m, F("build-a-change"));
+  assert.deepEqual(d.asks, [{ step: B("review-the-change"), question: "Change accepted?" }]);
+  assert.deepEqual(d.splits, [B("write-the-change")]);
+  assert.deepEqual(d.joins, [B("run-the-suite")]);
+  // The join is the gateway before the step it is written on, now parallel.
+  assert.ok(lines(d).includes('    g0{"+"}'), d.mermaid);
+});
+
+test("a message has two ends, an entity's id or an outside party's words", () => {
+  // the example's message between its two flows, seen from each
+  const sent = { from: { id: S("build-a-change", "change-handed-to-release"), name: "Change handed to release" }, to: { id: F("publish-a-release"), name: "Publish a release" }, name: "Release requested" };
+  assert.deepEqual(steps(s, F("build-a-change")).messages, [sent]);
+  assert.deepEqual(steps(s, F("publish-a-release")).messages, [
+    { from: { id: F("build-a-change"), name: "Build a change" }, to: { id: S("publish-a-release", "release-requested"), name: "Release requested" }, name: null },
+  ]);
+  // and a clone in which the sending step also tells an outside party, in words
+  const m = structuredClone(s);
+  of(m, S("build-a-change", "change-handed-to-release")).fields["message-to"] = "Release desk";
+  const d = steps(m, F("build-a-change"));
+  assert.deepEqual(d.messages, [sent, { from: sent.from, to: { id: null, name: "Release desk" }, name: null }]);
+  assert.ok(lines(d).includes('  p0["Release desk"]'), d.mermaid);
+  assert.ok(lines(d).includes("  n6 -.-> p0"), d.mermaid);
+  assert.equal(d.omitted, 0);
+});
+
+test("a message to the flow itself is in messages, counted in omitted and not drawn", () => {
+  // a clone whose step sends to its own flow as a whole
+  const m = structuredClone(s);
+  const flow = F("build-a-change");
+  const sender = of(m, S("build-a-change", "fix-the-findings"));
+  const t = { caption: null, columns: ["Type", "Entity", "Owner"], rows: [["flow", "Build a change", ""]] };
+  sender.sections.push({ heading: "Sends", text: "", tables: [t], table: t });
+  m.edges.push({ from: sender.id, to: flow, via: "Sends.Entity", attrs: { Type: "flow", Owner: "" } });
+  const d = steps(m, flow), before = steps(s, flow);
+  assert.deepEqual(d.messages, [
+    before.messages[0],
+    { from: { id: sender.id, name: "Fix the findings" }, to: { id: flow, name: "Build a change" }, name: null },
+  ]);
+  assert.equal(d.omitted, 1);
+  assert.deepEqual([d.mermaid, d.links, d.edges], [before.mermaid, before.links, before.edges]);
+});
