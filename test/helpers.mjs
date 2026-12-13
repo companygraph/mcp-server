@@ -49,15 +49,6 @@ export function exampleSnapshot() {
   return buildSnapshot({ files, schemas, sub: "example/model/", core: "core/", commit: COMMIT, repo: "companygraph/meta-model", parserTag: PARSER });
 }
 
-// The example read against core and every pack the fixture holds, the one it does not take among
-// them: a pack's schemas add types and change nothing the parser returns for the example, and
-// together they are more types than one picture holds.
-export function withEveryPack() {
-  const { files, schemas } = exampleFiles();
-  for (const pack of Object.keys(PACKS)) for (const [file, text] of readDir(path.join(fixtureRoot, "packs", pack))) schemas.set(`${pack}/${file}`, text);
-  return buildSnapshot({ files, schemas, sub: "example/model/", core: "core/", commit: COMMIT, repo: "companygraph/meta-model", parserTag: PARSER });
-}
-
 // The reference instance, read the way its own site reads it: model/ against the core it vendors.
 export function instanceSnapshot() {
   return buildSnapshot({ files: readDir(path.join(instanceRoot, "model")), schemas: readDir(path.join(instanceRoot, "meta", "core")),
@@ -112,7 +103,7 @@ export function withOwnedNameTwice() {
   return { snapshot, title, owners: addresses.map((a) => idAt(snapshot, a)), addresses };
 }
 
-// Concepts made for the diagram tests, in the example's own form: a page, a tagline, and a
+// Concepts made for the tests, in the example's own form: a page, a tagline, and a
 // Relations table naming other concepts by title. A row of `related` is a name, or a `[name, as]`
 // pair when the row's own As cell matters to the test, and is empty otherwise. The example holds
 // no concept with more than a handful of edges, none that names itself, and no title with
@@ -122,59 +113,6 @@ const concept = (name, related) => `---\nsource: Local\n---\n\n# ${name}\n\n> A 
       .map((r) => (Array.isArray(r) ? r : [r, ""])).map(([rel, as]) => `| ${rel} | one | ${as} |`).join("\n")}\n` : "");
 
 const built = (files, schemas) => buildSnapshot({ files, schemas, sub: "example/model/", core: "core/", commit: COMMIT, repo: "companygraph/meta-model", parserTag: PARSER });
-
-// A concept, Hub, that names `out` leaves and is named by `into` feeders: past the cap when
-// `out` is large, and exactly at it when the leaves, the feeders and its source make fifty.
-export function withHub({ out = 60, into = 5 } = {}) {
-  const { files, schemas } = exampleFiles();
-  const leaves = Array.from({ length: out }, (_, i) => `Leaf ${String(i).padStart(2, "0")}`);
-  files.set("concepts/hub.md", concept("Hub", leaves));
-  leaves.forEach((name, i) => files.set(`concepts/leaf-${String(i).padStart(2, "0")}.md`, concept(name, [])));
-  for (let i = 0; i < into; i++) files.set(`concepts/feeder-${i}.md`, concept(`Feeder ${i}`, ["Hub"]));
-  return built(files, schemas);
-}
-
-// Loop names itself and Partner; Partner names Loop back, under a title full of Mermaid syntax.
-export const ODD = 'Partner "A" <B> #1 --> C';
-export function withLoops() {
-  const { files, schemas } = exampleFiles();
-  files.set("concepts/loop.md", concept("Loop", ["Loop", ODD]));
-  files.set("concepts/partner.md", concept(ODD, ["Loop"]));
-  return built(files, schemas);
-}
-
-// The example's Delivery, with Build's table rewritten to two rows leading back to Specify, one
-// of them with Mermaid's own characters in its outcome, and Release's stop row made a stay, so
-// Delivery holds merged back arrows and, with Specify's stop removed too, no stop at all.
-export function withBackFlows() {
-  const s = structuredClone(exampleSnapshot());
-  const id = (p) => idAt(s, `processes/delivery/phases/${p}`);
-  const table = (e) => e.sections.find((x) => x.heading === "If not met").tables[0];
-  const byId = new Map(s.entities.map((e) => [e.id, e]));
-  table(byId.get(id("specify"))).rows = [["reshaped", "Specify"]];
-  table(byId.get(id("build"))).rows = [["respecified", "Specify"], ['held "for now" <#1>', "Specify"]];
-  table(byId.get(id("release"))).rows = [["held", "Release"]];
-  s.edges = s.edges.filter((x) => x.via !== "If not met.Leads to");
-  s.edges.push(
-    { from: id("specify"), via: "If not met.Leads to", to: id("specify"), attrs: { Outcome: "reshaped" } },
-    { from: id("build"), via: "If not met.Leads to", to: id("specify"), attrs: { Outcome: "respecified" } },
-    { from: id("build"), via: "If not met.Leads to", to: id("specify"), attrs: { Outcome: 'held "for now" <#1>' } },
-    { from: id("release"), via: "If not met.Leads to", to: id("release"), attrs: { Outcome: "held" } },
-  );
-  return s;
-}
-
-// Bond names Glue with an As cell holding both a colon and a semicolon, the two characters an
-// association's unquoted text must escape that a quoted label does not. Quoted names Glue with an
-// As holding a quote and a semicolon, which must be mapped in one pass, since mapping after
-// `label()` would break its `#quot;`.
-export function withPunctuation() {
-  const { files, schemas } = exampleFiles();
-  files.set("concepts/bond.md", concept("Bond", [["Glue", "a: b; c"]]));
-  files.set("concepts/glue.md", concept("Glue", []));
-  files.set("concepts/quoted.md", concept("Quoted", [["Glue", 'the "glue"; a']]));
-  return built(files, schemas);
-}
 
 // A domain no concept names, a process with no phases yet, and a concept in Pricing that names
 // a concept of no domain at all.
