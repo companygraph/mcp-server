@@ -1827,7 +1827,7 @@ The example's flow with a question, a path back to an earlier step and a message
           "id": "01a26a19-51b0-7c0c-be4f-bbd345c56162",
           "name": "Publish a release"
         },
-        "name": "Release requested"
+        "name": "Reviewed change"
       }
     ],
     "model": {
@@ -1916,7 +1916,7 @@ The same flow with `file: true`: its file, cut at 200 characters as every string
           "id": "01a26a19-51b0-7c0c-be4f-bbd345c56162",
           "name": "Publish a release"
         },
-        "name": "Release requested"
+        "name": "Reviewed change"
       }
     ],
     "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/201…",
