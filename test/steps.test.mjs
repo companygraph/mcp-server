@@ -420,3 +420,41 @@ test("a message to the flow itself is in messages, counted in omitted and not dr
   assert.equal(d.omitted, 1);
   assert.deepEqual([d.mermaid, d.links, d.edges], [before.mermaid, before.links, before.edges]);
 });
+
+test("a question that is no text asks nothing", () => {
+  // a clone in which the asking step writes its question as a list, and another writes split and join as lists
+  const m = structuredClone(s);
+  const B = (slug) => S("build-a-change", slug);
+  of(m, B("review-the-change")).fields.question = ["Change accepted?", "Really?"];
+  of(m, B("write-the-change")).fields.split = ["parallel"];
+  of(m, B("run-the-suite")).fields.join = ["parallel"];
+  const d = steps(m, F("build-a-change"));
+  assert.deepEqual([d.asks, d.splits, d.joins], [[], [], []]);
+  assert.ok(!JSON.stringify(d).includes("undefined"), JSON.stringify(d.asks));
+});
+
+test("an answer written in backticks comes into the path without them, as on its arrow", () => {
+  const m = structuredClone(s);
+  const asking = of(m, S("build-a-change", "review-the-change"));
+  for (const row of asking.sections.find((x) => x.heading === "Leads to").table.rows) row[1] = `\`${row[1]}\``;
+  for (const x of m.edges) if (x.from === asking.id && x.via === "Leads to.Step") x.attrs.When = `\`${x.attrs.When}\``;
+  const d = steps(m, F("build-a-change"));
+  const answered = d.path.filter((p) => p.from === asking.id);
+  assert.deepEqual(answered.map((p) => p.when), ["yes", "no"]);
+  assert.deepEqual(d.links.filter((l) => l.from === "g1").map((l) => l.label), ["yes", "no"]);
+});
+
+test("a step with two rows and no question has two entries in the path, neither with an answer", () => {
+  // a clone in which the asking step's question and answers are taken away
+  const m = structuredClone(s);
+  const asking = of(m, S("build-a-change", "review-the-change"));
+  delete asking.fields.question;
+  for (const row of asking.sections.find((x) => x.heading === "Leads to").table.rows) row[1] = "";
+  for (const x of m.edges) if (x.from === asking.id && x.via === "Leads to.Step") x.attrs.When = "";
+  const d = steps(m, F("build-a-change"));
+  assert.deepEqual(d.path.filter((p) => p.from === asking.id), [
+    { from: asking.id, to: S("build-a-change", "write-the-draft-page"), when: null },
+    { from: asking.id, to: S("build-a-change", "fix-the-findings"), when: null },
+  ]);
+  assert.deepEqual(d.asks, []);
+});
