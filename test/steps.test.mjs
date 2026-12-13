@@ -261,6 +261,61 @@ test("every end of a link is a box of the picture, and an end that is no node is
   assert.deepEqual(d.nodes.map((n) => n.node), ["n0", "n1", "n2", "n3", "n4"]);
 });
 
+// The example with Credit a charge's own steps replaced by `n` in one line, `Step 0` and on. With
+// `split`, the first asks a question whose two answers lead to the next and the one after, which
+// so has two steps leading into it: one gateway after the first and one merge, two boxes more.
+const credit = F("credit-a-charge");
+const withSteps = (n, split = false) => {
+  const m = structuredClone(s);
+  const gone = new Set(m.entities.filter((e) => e.type === "step" && e.owner === credit).map((e) => e.id));
+  m.entities = m.entities.filter((e) => !gone.has(e.id));
+  m.edges = m.edges.filter((x) => !gone.has(x.from) && !gone.has(x.to));
+  const task = I("step-kinds/task");
+  const at = (i) => `chain-${String(i).padStart(2, "0")}`;
+  for (let i = 0; i < n; i++) {
+    const next = split && i === 0 ? [[1, "yes"], [2, "no"]] : i < n - 1 ? [[i + 1, ""]] : [];
+    const t = { caption: null, columns: ["Step", "When"], rows: next.map(([j, when]) => [`Step ${j}`, when]) };
+    m.entities.push({
+      id: at(i), address: `flows/credit-a-charge/steps/${at(i)}`, type: "step", name: `Step ${i}`, tagline: "", owner: credit,
+      path: `example/model/flows/credit-a-charge/steps/${at(i)}.md`, fields: { kind: "Task", ...(split && i === 0 ? { question: "Which?" } : {}) },
+      sections: next.length ? [{ heading: "Leads to", text: "", tables: [t], table: t }] : [], markdown: "",
+    });
+    m.edges.push({ from: at(i), to: task, via: "kind", attrs: {} });
+    for (const [j, when] of next) m.edges.push({ from: at(i), to: at(j), via: "Leads to.Step", attrs: { When: when } });
+  }
+  return m;
+};
+
+test("the limit counts the steps and the gateways, and no party", () => {
+  // Forty-eight steps with a question and a merge are fifty boxes, and are drawn.
+  const fifty = steps(withSteps(48, true), credit);
+  assert.equal(lines(fifty).filter((line) => /^ {2}[ng]\d+[({]/.test(line)).length, 50);
+  assert.deepEqual(lines(fifty).filter((line) => /^ {2}g\d+\{/.test(line)), ['  g0{"Which?"}', '  g1{"X"}']);
+  // Forty-nine with the same are fifty-one, and are refused.
+  refused(() => steps(withSteps(49, true), credit), "cannot_draw", { shape: "steps", reason: "too_large", nodes: 51, limit: 50 });
+  // A party is no box the limit counts: fifty boxes with a party to send to are drawn.
+  const m = withSteps(48, true);
+  m.entities.find((e) => e.id === "chain-47").fields["message-to"] = "Someone";
+  const d = steps(m, credit);
+  assert.ok(lines(d).includes('  p0["Someone"]'), d.mermaid);
+  assert.ok(lines(d).includes("  n47 -.-> p0"), d.mermaid);
+});
+
+test("a party whose only message goes to the flow itself has no box and is no node", () => {
+  // a clone in which a step of another flow sends to the flow as a whole, and to no step of it
+  const m = structuredClone(s);
+  const target = F("publish-a-release");
+  const sender = of(m, S("credit-a-charge", "issue-the-credit-note"));
+  const t = { caption: null, columns: ["Type", "Entity", "Owner"], rows: [["flow", "Publish a release", ""]] };
+  sender.sections.push({ heading: "Sends", text: "", tables: [t], table: t });
+  m.edges.push({ from: sender.id, to: target, via: "Sends.Entity", attrs: { Type: "flow", Owner: "" } });
+  const d = steps(m, target), before = steps(s, target);
+  assert.ok(!d.mermaid.includes("Credit a charge"), d.mermaid);
+  assert.ok(!d.nodes.some((n) => n.id === credit), JSON.stringify(d.nodes));
+  assert.deepEqual(lines(d), lines(before));
+  assert.deepEqual([d.nodes, d.links], [before.nodes, before.links]);
+});
+
 test("steps refuses what it cannot draw", () => {
   // A model without the pack has no flow to name.
   refused(() => steps(instanceSnapshot(), "anything"), "unknown_type");
@@ -275,7 +330,6 @@ test("steps refuses what it cannot draw", () => {
   refused(() => steps(s, I("processes/delivery")), "cannot_draw", cannot("unrealized"));
   // A flow with no steps.
   const empty = structuredClone(s);
-  const credit = F("credit-a-charge");
   const gone = new Set(empty.entities.filter((e) => e.type === "step" && e.owner === credit).map((e) => e.id));
   empty.entities = empty.entities.filter((e) => !gone.has(e.id));
   empty.edges = empty.edges.filter((x) => !gone.has(x.from) && !gone.has(x.to));
@@ -290,19 +344,5 @@ test("steps refuses what it cannot draw", () => {
     message: 'the steps diagram cannot follow the path: flows/credit-a-charge/steps/credit-requested: a row of ## Leads to names "Nothing here", which is no step of Credit a charge',
   });
   // Fifty-one steps in one line are more than a picture holds.
-  const long = structuredClone(empty);
-  const task = I("step-kinds/task");
-  const at = (i) => `chain-${String(i).padStart(2, "0")}`;
-  for (let i = 0; i < 51; i++) {
-    const rows = i < 50 ? [[`Step ${i + 1}`, ""]] : [];
-    const t = { caption: null, columns: ["Step", "When"], rows };
-    long.entities.push({
-      id: at(i), address: `flows/credit-a-charge/steps/${at(i)}`, type: "step", name: `Step ${i}`, tagline: "", owner: credit,
-      path: `example/model/flows/credit-a-charge/steps/${at(i)}.md`, fields: { kind: "Task" },
-      sections: rows.length ? [{ heading: "Leads to", text: "", tables: [t], table: t }] : [], markdown: "",
-    });
-    long.edges.push({ from: at(i), to: task, via: "kind", attrs: {} });
-    if (i < 50) long.edges.push({ from: at(i), to: at(i + 1), via: "Leads to.Step", attrs: { When: "" } });
-  }
-  refused(() => steps(long, credit), "cannot_draw", cannot("too_large", 51));
+  refused(() => steps(withSteps(51), credit), "cannot_draw", cannot("too_large", 51));
 });
