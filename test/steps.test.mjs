@@ -1,0 +1,308 @@
+// The steps diagram: one flow of the flow pack as a flowchart, over the worked example's three
+// flows and over clones of it edited in place for what the example does not hold. A picture's
+// whole source is compared, written by hand from the example's pages, because a client draws
+// exactly what is sent and a line out of place is a different picture.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { diagram, label } from "../lib/diagram.mjs";
+import { ModelError } from "../lib/errors.mjs";
+import { exampleSnapshot, instanceSnapshot, idAt } from "./helpers.mjs";
+
+const s = exampleSnapshot();
+const I = (address) => idAt(s, address);
+// A flow by its folder, and one of its steps by its slug.
+const F = (slug) => I(`flows/${slug}`);
+const S = (flow, slug) => I(`flows/${flow}/steps/${slug}`);
+const lines = (d) => d.mermaid.split("\n");
+const refused = (fn, code, details) => assert.throws(fn, (e) => {
+  assert.ok(e instanceof ModelError, String(e));
+  assert.equal(e.code, code);
+  if (details) assert.deepEqual(e.details, details);
+  return true;
+});
+const steps = (m, id) => diagram(m, { shape: "steps", id });
+// A clone's entity by id, to be edited in place.
+const of = (m, id) => m.entities.find((e) => e.id === id);
+// A frame's boxes, read from the source: the names declared between a subgraph and its end.
+const frames = (d) => {
+  const out = [];
+  for (const line of lines(d)) {
+    const open = line.match(/^ {2}subgraph (l\d+) \["(.*)"\]$/);
+    if (open) out.push({ frame: open[1], label: open[2], boxes: [] });
+    else if (line === "  end") continue;
+    else if (/^ {4}\S/.test(line)) out.at(-1).boxes.push(line.trim().match(/^\w+/)[0]);
+  }
+  return out;
+};
+
+test("a flow is its steps in their lanes, its gateways as diamonds and its parties as boxes", () => {
+  // the example's flow with a question, a path back and a message to another flow
+  const d = steps(s, F("build-a-change"));
+  assert.deepEqual([d.shape, d.title, d.omitted], ["steps", "Build a change", 0]);
+  assert.deepEqual(lines(d), [
+    "flowchart LR",
+    '  subgraph l0 ["Backend Engineer"]',
+    '    n0(("Specification approved"))',
+    '    n1("Write the change")',
+    "  end",
+    '  subgraph l1 ["Build server"]',
+    '    g0{"X"}',
+    '    n2("Run the suite")',
+    "  end",
+    '  subgraph l2 ["Reviewer"]',
+    '    n3("Review the change")',
+    '    g1{"Change accepted?"}',
+    "  end",
+    '  subgraph l3 ["Backend Engineer"]',
+    '    n4("Write the draft page")',
+    "  end",
+    '  subgraph l4 ["Reviewer"]',
+    '    n5("Read the draft page")',
+    '    n6(("Change handed to release"))',
+    "  end",
+    '  subgraph l5 ["Backend Engineer"]',
+    '    n7("Fix the findings")',
+    "  end",
+    '  n8["Publish a release"]',
+    "  n0 --> n1",
+    "  n1 --> g0",
+    "  g0 --> n2",
+    "  n2 --> n3",
+    "  n3 --> g1",
+    '  g1 -->|"yes"| n4',
+    '  g1 -->|"no"| n7',
+    "  n4 --> n5",
+    "  n5 --> n6",
+    "  n7 --> g0",
+    '  n6 -.->|"Release requested"| n8',
+  ]);
+  const step = (node, slug, title, lane) => ({ node, id: S("build-a-change", slug), title, type: "step", lane });
+  assert.deepEqual(d.nodes, [
+    step("n0", "specification-approved", "Specification approved", "Backend Engineer"),
+    step("n1", "write-the-change", "Write the change", "Backend Engineer"),
+    step("n2", "run-the-suite", "Run the suite", "Build server"),
+    step("n3", "review-the-change", "Review the change", "Reviewer"),
+    step("n4", "write-the-draft-page", "Write the draft page", "Backend Engineer"),
+    step("n5", "read-the-draft-page", "Read the draft page", "Reviewer"),
+    step("n6", "change-handed-to-release", "Change handed to release", "Reviewer"),
+    step("n7", "fix-the-findings", "Fix the findings", "Backend Engineer"),
+    { node: "n8", id: F("publish-a-release"), title: "Publish a release", type: "flow" },
+  ]);
+  const link = (from, to, l = "") => ({ from, to, label: l });
+  assert.deepEqual(d.links, [
+    link("n0", "n1"), link("n1", "g0"), link("g0", "n2"), link("n2", "n3"), link("n3", "g1"),
+    link("g1", "n4", "yes"), link("g1", "n7", "no"), link("n4", "n5"), link("n5", "n6"), link("n7", "g0"),
+    link("n6", "n8", "Release requested"),
+  ]);
+  assert.equal(d.edges, d.links.length);
+  assert.ok(d.nodes.every((n) => n.type === "step" ? typeof n.lane === "string" : n.lane === undefined));
+});
+
+test("a flow with no question and no party is boxes and arrows in one walk", () => {
+  // No flow of the example has neither: the one with no question is the party of the message the
+  // other sends it. With that message taken away it is a straight walk in one lane.
+  const m = structuredClone(s);
+  const sender = of(m, S("build-a-change", "change-handed-to-release"));
+  sender.sections = sender.sections.filter((x) => x.heading !== "Sends");
+  m.edges = m.edges.filter((x) => !(x.from === sender.id && x.via === "Sends.Entity"));
+  const d = steps(m, F("publish-a-release"));
+  assert.deepEqual([d.title, d.edges, d.omitted], ["Publish a release", 4, 0]);
+  assert.deepEqual(lines(d), [
+    "flowchart LR",
+    '  subgraph l0 ["Reviewer"]',
+    '    n0(("Release requested"))',
+    '    n1("Merge and tag the release")',
+    '    n2("Publish the page")',
+    '    n3("Watch the release")',
+    '    n4(("Change released"))',
+    "  end",
+    "  n0 --> n1",
+    "  n1 --> n2",
+    "  n2 --> n3",
+    "  n3 --> n4",
+  ]);
+  assert.deepEqual(d.nodes.map((n) => [n.node, n.title, n.lane]), [
+    ["n0", "Release requested", "Reviewer"], ["n1", "Merge and tag the release", "Reviewer"], ["n2", "Publish the page", "Reviewer"],
+    ["n3", "Watch the release", "Reviewer"], ["n4", "Change released", "Reviewer"],
+  ]);
+});
+
+test("a phase and a process are drawn as the flow that realizes them", () => {
+  // the phase's id gives the same answer as the flow's but for nothing
+  assert.deepEqual(steps(s, I("processes/delivery/phases/build")), steps(s, F("build-a-change")));
+  // and so does its address
+  assert.deepEqual(steps(s, "processes/delivery/phases/build"), steps(s, F("build-a-change")));
+  // The example has no flow that realizes a process end to end; a clone gives the process one.
+  const m = structuredClone(s);
+  m.edges.push({ from: F("credit-a-charge"), to: I("processes/delivery"), via: "Realizes.Entity", attrs: { Type: "process", Owner: "" } });
+  assert.deepEqual(steps(m, I("processes/delivery")), steps(m, F("credit-a-charge")));
+});
+
+test("of two flows that realize one phase the first by name is drawn", () => {
+  // A clone in which a second flow realizes the phase the example's release flow realizes. Its
+  // page sits first, so its name alone decides: first by name it is drawn, renamed past the other
+  // it is not.
+  const m = structuredClone(s);
+  m.edges.push({ from: F("credit-a-charge"), to: I("processes/delivery/phases/release"), via: "Realizes.Entity", attrs: { Type: "phase", Owner: "Delivery" } });
+  const phase = I("processes/delivery/phases/release");
+  assert.equal(steps(m, phase).title, "Credit a charge");
+  assert.deepEqual(steps(m, phase), steps(m, phase));
+  of(m, F("credit-a-charge")).name = "Settle a charge";
+  assert.equal(steps(m, phase).title, "Publish a release");
+  assert.deepEqual(steps(m, phase), steps(m, F("publish-a-release")));
+});
+
+test("a lane the path comes back to is two frames with one label", () => {
+  const d = steps(s, F("build-a-change"));
+  const f = frames(d);
+  assert.deepEqual(f.map((x) => [x.frame, x.label]), [
+    ["l0", "Backend Engineer"], ["l1", "Build server"], ["l2", "Reviewer"], ["l3", "Backend Engineer"], ["l4", "Reviewer"], ["l5", "Backend Engineer"],
+  ]);
+  // Every frame has an id of its own, and a lane's label stands on each frame it has.
+  assert.equal(new Set(f.map((x) => x.frame)).size, f.length);
+  assert.deepEqual([...new Set(f.map((x) => x.label))], ["Backend Engineer", "Build server", "Reviewer"]);
+  // No frame holds boxes that are not neighbors on the path: each box in a frame is reached by an
+  // arrow from the one before it, and every box stands in exactly one frame.
+  for (const { boxes } of f)
+    for (let i = 1; i < boxes.length; i++) assert.ok(d.links.some((l) => l.from === boxes[i - 1] && l.to === boxes[i]), `${boxes[i - 1]} → ${boxes[i]}`);
+  const framed = f.flatMap((x) => x.boxes);
+  assert.equal(new Set(framed).size, framed.length);
+  // A step's lane in `nodes` is the label of the frame it stands in.
+  for (const n of d.nodes.filter((x) => x.type === "step")) assert.equal(n.lane, f.find((x) => x.boxes.includes(n.node)).label, n.node);
+});
+
+test("a flow with no lanes has no frame and its nodes no lane", () => {
+  // a clone with every step's lane removed
+  const m = structuredClone(s);
+  const flow = F("build-a-change");
+  for (const e of m.entities) if (e.type === "step" && e.owner === flow) delete e.fields.lane;
+  m.edges = m.edges.filter((x) => !(x.via === "lane" && of(m, x.from)?.owner === flow));
+  const d = steps(m, flow);
+  assert.ok(!d.mermaid.includes("subgraph"), d.mermaid);
+  assert.ok(!lines(d).includes("  end"), d.mermaid);
+  assert.deepEqual(lines(d).slice(0, 12), [
+    "flowchart LR",
+    '  n0(("Specification approved"))',
+    '  n1("Write the change")',
+    '  g0{"X"}',
+    '  n2("Run the suite")',
+    '  n3("Review the change")',
+    '  g1{"Change accepted?"}',
+    '  n4("Write the draft page")',
+    '  n5("Read the draft page")',
+    '  n6(("Change handed to release"))',
+    '  n7("Fix the findings")',
+    '  n8["Publish a release"]',
+  ]);
+  assert.ok(d.nodes.every((n) => !("lane" in n)), JSON.stringify(d.nodes));
+  // The arrows are the flow's own, whatever its lanes.
+  assert.deepEqual(d.links, steps(s, flow).links);
+});
+
+test("a name with a quote, a hash, an angle or a bar is escaped in a circle, a diamond and an arrow's label", () => {
+  // a clone: the start event's name, the question and one of its answers each carry all four
+  const odd = 'A "quote" #hash <angle> |bar';
+  const m = structuredClone(s);
+  of(m, S("build-a-change", "specification-approved")).name = odd;
+  const asking = of(m, S("build-a-change", "review-the-change"));
+  asking.fields.question = odd;
+  const leads = asking.sections.find((x) => x.heading === "Leads to");
+  for (const row of leads.table.rows) if (row[1] === "yes") row[1] = odd;
+  for (const x of m.edges) if (x.from === asking.id && x.via === "Leads to.Step" && x.attrs.When === "yes") x.attrs.When = odd;
+  const d = steps(m, F("build-a-change"));
+  const escaped = label(odd);
+  assert.notEqual(escaped, odd);
+  assert.ok(lines(d).includes(`    n0(("${escaped}"))`), d.mermaid);
+  assert.ok(lines(d).includes(`    g1{"${escaped}"}`), d.mermaid);
+  assert.ok(lines(d).includes(`  g1 -->|"${escaped}"| n4`), d.mermaid);
+  // The answer carries the words as written, for a client to show without decoding the source.
+  assert.equal(d.nodes[0].title, odd);
+  assert.deepEqual(d.links.find((l) => l.from === "g1" && l.to === "n4"), { from: "g1", to: "n4", label: odd });
+  for (const raw of ['"quote"', "#hash", "<angle>"]) assert.ok(!d.mermaid.includes(raw), raw);
+});
+
+test("every end of a link is a box of the picture, and an end that is no node is a gateway or an outside party", () => {
+  // over the three flows
+  for (const slug of ["build-a-change", "publish-a-release", "credit-a-charge"]) {
+    const d = steps(s, F(slug));
+    const boxes = new Set(lines(d).map((line) => line.match(/^\s+([ngp]\d+)[([{]/)?.[1]).filter(Boolean));
+    const nodes = new Set(d.nodes.map((n) => n.node));
+    for (const n of nodes) assert.ok(boxes.has(n), `${slug}: ${n}`);
+    for (const l of d.links) for (const end of [l.from, l.to]) {
+      assert.ok(boxes.has(end), `${slug}: ${end}`);
+      if (!nodes.has(end)) assert.match(end, /^[gp]\d+$/, `${slug}: ${end}`);
+    }
+    // Every arrow drawn is one link.
+    assert.equal(d.links.length, lines(d).filter((line) => / -->| -\.->/.test(line)).length, slug);
+    assert.equal(d.edges, d.links.length, slug);
+  }
+  // An outside party is a box of its words, which no entity stands behind.
+  const d = steps(s, F("credit-a-charge"));
+  assert.deepEqual(lines(d), [
+    "flowchart LR",
+    '  subgraph l0 ["Billing desk"]',
+    '    n0(("Credit requested"))',
+    '    n1("Check the charge")',
+    '    g0{"Charge wrong?"}',
+    '    n2("Issue the credit note")',
+    '    n3(("Credit note sent"))',
+    '    n4(("Request declined"))',
+    "  end",
+    '  p0["Customer"]',
+    "  n0 --> n1",
+    "  n1 --> g0",
+    '  g0 -->|"yes"| n2',
+    '  g0 -->|"no"| n4',
+    "  n2 --> n3",
+    "  p0 -.-> n0",
+    "  n3 -.-> p0",
+    "  n4 -.-> p0",
+  ]);
+  assert.deepEqual(d.nodes.map((n) => n.node), ["n0", "n1", "n2", "n3", "n4"]);
+});
+
+test("steps refuses what it cannot draw", () => {
+  // A model without the pack has no flow to name.
+  refused(() => steps(instanceSnapshot(), "anything"), "unknown_type");
+  assert.throws(() => steps(instanceSnapshot(), "anything"), (e) => e.details.type === "flow");
+  // An id of another type.
+  refused(() => steps(s, I("seats/reviewer")), "invalid_argument", { argument: "id", reason: "not a flow, a phase or a process" });
+  // A phase and a process no flow realizes.
+  const cannot = (reason, nodes = 0) => ({ shape: "steps", reason, nodes, limit: 50 });
+  refused(() => steps(s, I("processes/delivery/phases/specify")), "cannot_draw", cannot("unrealized"));
+  assert.throws(() => steps(s, I("processes/delivery/phases/specify")),
+    { message: "no flow realizes Specify, so the steps diagram has nothing to draw; the process diagram draws a process" });
+  refused(() => steps(s, I("processes/delivery")), "cannot_draw", cannot("unrealized"));
+  // A flow with no steps.
+  const empty = structuredClone(s);
+  const credit = F("credit-a-charge");
+  const gone = new Set(empty.entities.filter((e) => e.type === "step" && e.owner === credit).map((e) => e.id));
+  empty.entities = empty.entities.filter((e) => !gone.has(e.id));
+  empty.edges = empty.edges.filter((x) => !gone.has(x.from) && !gone.has(x.to));
+  refused(() => steps(empty, credit), "cannot_draw", cannot("empty"));
+  // A path the writer cannot follow: a row of ## Leads to that names no step of the flow. The
+  // page is named by its address, as every answer names where a page sits, without the folder the
+  // model was read from.
+  const broken = structuredClone(s);
+  of(broken, S("credit-a-charge", "credit-requested")).sections.find((x) => x.heading === "Leads to").table.rows[0][0] = "Nothing here";
+  refused(() => steps(broken, credit), "cannot_draw", cannot("unreadable"));
+  assert.throws(() => steps(broken, credit), {
+    message: 'the steps diagram cannot follow the path: flows/credit-a-charge/steps/credit-requested: a row of ## Leads to names "Nothing here", which is no step of Credit a charge',
+  });
+  // Fifty-one steps in one line are more than a picture holds.
+  const long = structuredClone(empty);
+  const task = I("step-kinds/task");
+  const at = (i) => `chain-${String(i).padStart(2, "0")}`;
+  for (let i = 0; i < 51; i++) {
+    const rows = i < 50 ? [[`Step ${i + 1}`, ""]] : [];
+    const t = { caption: null, columns: ["Step", "When"], rows };
+    long.entities.push({
+      id: at(i), address: `flows/credit-a-charge/steps/${at(i)}`, type: "step", name: `Step ${i}`, tagline: "", owner: credit,
+      path: `example/model/flows/credit-a-charge/steps/${at(i)}.md`, fields: { kind: "Task" },
+      sections: rows.length ? [{ heading: "Leads to", text: "", tables: [t], table: t }] : [], markdown: "",
+    });
+    long.edges.push({ from: at(i), to: task, via: "kind", attrs: {} });
+    if (i < 50) long.edges.push({ from: at(i), to: at(i + 1), via: "Leads to.Step", attrs: { When: "" } });
+  }
+  refused(() => steps(long, credit), "cannot_draw", cannot("too_large", 51));
+});

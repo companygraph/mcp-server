@@ -1,5 +1,5 @@
 import { z } from "zod";
-export declare const SHAPES: readonly ["concepts", "process", "neighborhood", "schema", "context", "aggregate", "flow", "lifecycle", "organization", "system", "holds", "usecase", "scenario", "requirements"];
+export declare const SHAPES: readonly ["concepts", "process", "neighborhood", "schema", "context", "aggregate", "flow", "lifecycle", "organization", "system", "holds", "usecase", "scenario", "requirements", "steps"];
 export declare const Model: z.ZodObject<{
     commit: z.ZodNullable<z.ZodString>;
     repo: z.ZodNullable<z.ZodString>;
@@ -513,6 +513,7 @@ export declare const OUTPUTS: {
             requirements: "requirements";
             scenario: "scenario";
             schema: "schema";
+            steps: "steps";
             system: "system";
             usecase: "usecase";
         }>;
@@ -524,6 +525,7 @@ export declare const OUTPUTS: {
             title: z.ZodString;
             type: z.ZodString;
             url: z.ZodOptional<z.ZodNullable<z.ZodString>>;
+            lane: z.ZodOptional<z.ZodString>;
         }, z.core.$strict>>;
         links: z.ZodArray<z.ZodObject<{
             from: z.ZodString;
@@ -615,12 +617,15 @@ export declare const DETAILS: {
             requirements: "requirements";
             scenario: "scenario";
             schema: "schema";
+            steps: "steps";
             system: "system";
             usecase: "usecase";
         }>;
         reason: z.ZodEnum<{
             empty: "empty";
             too_large: "too_large";
+            unreadable: "unreadable";
+            unrealized: "unrealized";
         }>;
         nodes: z.ZodNumber;
         limit: z.ZodNumber;
