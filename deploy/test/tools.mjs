@@ -201,6 +201,28 @@ export function registerToolsTests() {
     await client.close();
   });
 
+  // A flow's steps reach a deployment with a re-pin, so each draws its own. An instance without
+  // the flow pack holds no flow and skips; a flow the picture cannot hold, or whose path cannot
+  // be read, says so. The file is checked by its text, since what reads it is no dependency a
+  // deployment installs: it begins as an XML file and holds every element the answer names.
+  test("every flow draws its steps and its file, or says it cannot", async (t) => {
+    const flows = s.entities.filter((e) => e.type === "flow");
+    if (!flows.length) return t.skip("this instance holds no flow");
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await createServer(s).connect(a);
+    const client = new Client({ name: "test", version: "0" });
+    await client.connect(b);
+    for (const f of flows) {
+      const d = checkAnswer("diagram", await client.callTool({ name: "diagram", arguments: { shape: "steps", id: f.id } }));
+      if (d.error) { assert.equal(d.error.code, "cannot_draw", `${f.name}: ${d.error.code}`); continue; }
+      assert.ok(d.mermaid.startsWith("flowchart LR"), f.name);
+      const w = checkAnswer("diagram", await client.callTool({ name: "diagram", arguments: { shape: "steps", id: f.id, file: true } }));
+      assert.ok(w.xml.startsWith("<?xml"), f.name);
+      for (const { element } of w.elements) assert.ok(w.xml.includes(`id="${element}"`), `${f.name}: ${element}`);
+    }
+    await client.close();
+  });
+
   // A flow and a lifecycle read tables an instance may not yet write, so a context whose aggregates
   // hold none is refused as empty and every other answers in its shape.
   test("every bounded context answers its flow and its lifecycle, or says it has nothing to draw", async (t) => {

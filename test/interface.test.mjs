@@ -32,12 +32,26 @@ test("an example is a real call: its answer is never an empty object", async () 
 
 // The sentence a client reads its enum from names every shape the server takes, in the server's
 // own order; the script fills only the fences, so the sentence is held here.
+// The file a flow's picture carries is named for what it is once, and the owner of the mark is
+// credited once, as the notation's owner asks; no text claims more of the file than that.
+test("the document says once what a flow's file is, and credits the mark once", () => {
+  const once = (words) => text.split(words).length - 1;
+  assert.equal(once("a BPMN™ 2.0 file"), 1);
+  assert.equal(once("BPMN and Business Process Model and Notation are either registered trademarks or trademarks of Object Management Group, Inc. in the United States and/or other countries."), 1);
+  for (const word of ["compliant", "conformant", "certified"]) assert.ok(!text.includes(word), word);
+  for (const line of text.split("\n").filter((l) => l.startsWith("#"))) assert.ok(!/BPMN/.test(line), line);
+});
+
 test("the diagram paragraph names every shape", () => {
   const list = SHAPES.map((x) => `\`${x}\``);
   assert.ok(text.includes(`\`shape\` is ${list.slice(0, -1).join(", ")} or ${list.at(-1)}.`), "the shape sentence lists every value of SHAPES");
   // The refusal paragraph names the shapes a cap or an empty picture refuses: every shape but the
   // neighborhood can be too large, and every one that can draw nothing can be empty.
-  assert.ok(text.includes("A concepts, process, schema, context, aggregate, flow, lifecycle, organization, system, holds, usecase, scenario or requirements diagram that would hold more is refused"), "the too-large sentence names every shape but neighborhood");
-  assert.ok(text.includes("a concepts, process, schema, aggregate, flow, lifecycle, organization, holds, scenario or requirements diagram with nothing to draw"), "the empty sentence names every shape that can be empty");
+  assert.ok(text.includes("A concepts, process, schema, context, aggregate, flow, lifecycle, organization, system, holds, usecase, scenario, requirements or steps diagram that would hold more is refused"), "the too-large sentence names every shape but neighborhood");
+  assert.ok(text.includes("a concepts, process, schema, aggregate, flow, lifecycle, organization, holds, scenario, requirements or steps diagram with nothing to draw"), "the empty sentence names every shape that can be empty");
+  assert.ok(text.includes("a steps diagram its steps and gateways, its parties not counted"), "the steps diagram says what its fifty count");
+  // The refusal table names every reason a picture is refused for, and says the two a flow brought are additions.
+  assert.ok(text.includes("| `cannot_draw` | a diagram would draw nothing, or more nodes than it holds | `shape`, `reason`: `too_large`, `empty`, `unreadable` or `unrealized`, `nodes`, `limit` |"), "the cannot_draw row names the four reasons");
+  assert.ok(text.includes("`unreadable` and `unrealized` are additions to the values of `reason`"), "the two new reasons are said to be additions");
   assert.ok(text.includes("`usecase` and `scenario` are refused with `unknown_type` on an instance without the requirements pack and with `invalid_argument` on `id` for an id that is no use case; `requirements` the same for an id that is no feature, product, use case or requirement"), "the refusal sentence of the three shapes");
 });
