@@ -524,6 +524,12 @@ test("every element is in the file and stands for the entity it names", async ()
   // lanes that are seats and not the one that is a name only, the steps, one data reference for
   // each step and data object it uses, those of one data object sharing its id, and the other flow.
   const d = withFile("build-a-change");
+  // They come in that order, pool, lanes, steps, data references and parties, which is not the
+  // order the file writes them in: one run of each kind of element, read from the file itself.
+  const kinds = await kindsById(d.xml);
+  const runs = d.elements.map(({ element }) => kinds.get(element)[0].replace(KIND_OF.step, "step"))
+    .filter((k, i, all) => k !== all[i - 1]);
+  assert.deepEqual(runs, ["Participant", "Lane", "step", "DataObjectReference", "Participant"]);
   const B = (slug) => S("build-a-change", slug);
   const D = (slug) => I(`flows/build-a-change/flow-data-objects/${slug}`);
   assert.deepEqual(d.elements.map((e) => e.id), [
