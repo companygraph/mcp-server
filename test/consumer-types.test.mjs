@@ -31,7 +31,7 @@ schema.name;
 const name: string | undefined = schema?.name;
 
 const drawn = diagram(s, { shape: "schema", type: "x" });
-const shape: "schema" | "process" | "concepts" | "neighborhood" | "context" | "aggregate" | "flow" | "lifecycle" | "organization" | "system" | "holds" | "usecase" | "scenario" | "requirements" = drawn.shape;
+const shape: "schema" | "process" | "concepts" | "neighborhood" | "context" | "aggregate" | "flow" | "lifecycle" | "organization" | "system" | "holds" | "usecase" | "scenario" | "requirements" | "steps" = drawn.shape;
 const everyType: { via: string; to: string; multiplicity: string }[] | undefined = drawn.everyType;
 // @ts-expect-error everyType is a list, and nothing wider
 const notEveryType: number = drawn.everyType;
@@ -42,10 +42,13 @@ diagram(s, { shape: "process" });
 diagram(s, { shape: "concepts", id: "x" });
 // @ts-expect-error a shape the tool does not draw
 diagram(s, { shape: "map" });
+const xml: string | undefined = diagram(s, { shape: "steps", id: "x", file: true }).xml;
+// @ts-expect-error only steps takes a file
+diagram(s, { shape: "process", id: "x", file: true });
 // @ts-expect-error an id is a string
 fetchEntity(s, 1);
 
-export { text, notText, name, shape, everyType, notEveryType };
+export { text, notText, name, shape, everyType, notEveryType, xml };
 `;
 
 test("a strict TypeScript consumer of the packed package types every subpath and refuses a wrong call", () => {
