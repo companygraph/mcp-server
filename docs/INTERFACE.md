@@ -1830,6 +1830,17 @@ The example's flow with a question, a path back to an earlier step and a message
         "name": "Reviewed change"
       }
     ],
+    "success": {
+      "ways": [
+        {
+          "end": "01a26a19-508d-79c3-bffc-cd3d01a0263c",
+          "steps": [
+            "01a26a19-4ef5-7bf2-8194-dec7a3e771cd",
+            "01a26a19-4f2d-7a9c-8a39-bd5e74372c70"
+          ]
+        }
+      ]
+    },
     "model": {
       "commit": "0123456789abcdef0123456789abcdef01234567",
       "repo": "companygraph/meta-model",
@@ -1919,6 +1930,21 @@ The same flow with `file: true`: its file, cut at 200 characters as every string
         "name": "Reviewed change"
       }
     ],
+    "success": {
+      "ways": [
+        {
+          "end": "01a26a19-508d-79c3-bffc-cd3d01a0263c",
+          "steps": [
+            "01a26a19-4ef5-7bf2-8194-dec7a3e771cd",
+            "01a26a19-4f2d-7a9c-8a39-bd5e74372c70"
+          ]
+        }
+      ],
+      "elements": [
+        "Step_01a26a19-4ef5-7bf2-8194-dec7a3e771cd",
+        "Step_01a26a19-4f2d-7a9c-8a39-bd5e74372c70"
+      ]
+    },
     "xml": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<definitions xmlns=\"http://www.omg.org/spec/BPMN/20100524/MODEL\" xmlns:bpmndi=\"http://www.omg.org/spec/BPMN/20100524/DI\" xmlns:dc=\"http://www.omg.org/spec/DD/201…",
     "elements": [
       {
