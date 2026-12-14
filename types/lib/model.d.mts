@@ -703,6 +703,7 @@ export declare function listChecks(s: Snapshot): {
         rule: string;
         title: string | null;
         reports: "failure" | "note";
+        scope: "cross-page" | "page" | "reference" | "schema" | null;
     }[];
     ranBy: string;
     model: {

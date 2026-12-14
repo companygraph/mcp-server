@@ -7,6 +7,7 @@ export type CheckName = {
     name: string;
     rule: string;
     notes: boolean;
+    scope: "page" | "reference" | "cross-page" | "schema" | null;
 };
 export type Snapshot = {
     commit: string | null;

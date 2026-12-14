@@ -288,7 +288,7 @@ No arguments. The vocabulary's conventions, not a company's own rules, which are
 
 ### `list_checks`
 
-No arguments. `checks` with each check's `name`, the `rule` it cites, that rule's `title` and what it `reports`: `failure`, or `note` for a check that states a fact worth seeing and fails nothing. `ranBy` says who runs them. A list and no verdict.
+No arguments. `checks` with each check's `name`, the `rule` it cites, that rule's `title`, what it `reports`: `failure`, or `note` for a check that states a fact worth seeing and fails nothing, and its `scope`, how far the verdict of a failure it raises reaches: `page`, the page alone; `reference`, whether a name the page writes resolves; `cross-page`, what other pages say; or `schema`, a file or folder that is no instance page. `scope` is null for a check that reports a note, and for a snapshot built with a checker before meta-model v0.105.0, which states none. `ranBy` says who runs them. A list and no verdict.
 
 ```json
 {
@@ -300,13 +300,15 @@ No arguments. `checks` with each check's `name`, the `rule` it cites, that rule'
         "name": "the container holds what the types imply",
         "rule": "R6",
         "title": "An entity that owns collections is a folder",
-        "reports": "failure"
+        "reports": "failure",
+        "scope": "schema"
       },
       {
         "name": "references resolve",
         "rule": "R4",
         "title": "An unresolvable reference is an error",
-        "reports": "failure"
+        "reports": "failure",
+        "scope": "reference"
       }
     ],
     "ranBy": "The instance's own gate runs these on every change to it, with the checker release its manifest pins, and a commit reaches its main branch only when every check that reports a failure passes; a check …",
