@@ -1,13 +1,13 @@
 // The diagram tool over the meta-model's pictures. The shapes and their tests live in
 // `@companygraph/meta-model/diagram` since meta-model 0.103.0; what is tested here is what the
 // server adds: the snapshot passed as it is, a type node's link to its schema at the commit
-// served, `model` on every answer, the meta-model's refusals as the server's own, `processDiagram`
-// kept for the sites for one release, and that the viewer's reader opens every flow's file.
+// served, `model` on every answer, the meta-model's refusals as the server's own, and that the
+// viewer's reader opens every flow's file.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { BpmnModdle as Reader } from "bpmn-moddle";
 import * as drawing from "@companygraph/meta-model/diagram";
-import { diagram, processDiagram } from "../lib/diagram.mjs";
+import { diagram } from "../lib/diagram.mjs";
 import { ModelError } from "../lib/errors.mjs";
 import { SHAPES } from "../lib/schemas.mjs";
 import { provenance } from "../lib/model.mjs";
@@ -52,10 +52,6 @@ test("a refusal is the server's own, with the meta-model's code and details", ()
 
 test("the tool's shapes are the meta-model's", () => {
   assert.deepEqual([...SHAPES], [...drawing.SHAPES]);
-});
-
-test("processDiagram is the meta-model's, kept here for the sites for one release", () => {
-  assert.equal(processDiagram, drawing.processDiagram);
 });
 
 test("the reader the viewer is built on opens every flow of the example with no warning", async () => {
