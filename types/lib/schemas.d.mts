@@ -288,6 +288,12 @@ export declare const OUTPUTS: {
                 failure: "failure";
                 note: "note";
             }>;
+            scope: z.ZodNullable<z.ZodEnum<{
+                "cross-page": "cross-page";
+                page: "page";
+                reference: "reference";
+                schema: "schema";
+            }>>;
         }, z.core.$loose>>;
         ranBy: z.ZodString;
     } & {
