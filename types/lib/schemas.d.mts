@@ -586,6 +586,13 @@ export declare const OUTPUTS: {
             element: z.ZodString;
             id: z.ZodString;
         }, z.core.$strict>>>;
+        success: z.ZodOptional<z.ZodObject<{
+            ways: z.ZodArray<z.ZodObject<{
+                end: z.ZodString;
+                steps: z.ZodArray<z.ZodString>;
+            }, z.core.$strict>>;
+            elements: z.ZodOptional<z.ZodArray<z.ZodString>>;
+        }, z.core.$strict>>;
         edges: z.ZodNumber;
         omitted: z.ZodNumber;
     } & {

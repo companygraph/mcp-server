@@ -39,6 +39,31 @@ test("a closed shape refuses what it does not declare, and an open one allows it
   assert.ok(!Page.safeParse({ total: 1, returned: 1, hasMore: false }).success, "nextCursor is required, null when there is none");
 });
 
+// A flow's success path is a closed shape as every answer is: the meta-model promises each way's
+// end and steps and, with the file, the ids on the path, and a field it has not promised is
+// refused here before a client relies on it.
+test("a steps answer's success path refuses what the meta-model does not promise", () => {
+  const s = exampleSnapshot();
+  const id = s.entities.find((e) => e.type === "flow" && e.name === "Build a change").id;
+  const steps = diagram(s, { shape: "steps", id, file: true });
+  const parsed = OUTPUTS.diagram.safeParse(steps);
+  assert.ok(parsed.success, JSON.stringify(parsed.error?.issues));
+  assert.ok(!OUTPUTS.diagram.safeParse({ ...steps, success: { ...steps.success, extra: 1 } }).success, "an extra key beside the ways");
+  assert.ok(!OUTPUTS.diagram.safeParse({ ...steps, success: { ways: [{ steps: [] }] } }).success, "a way without its end");
+  assert.ok(!OUTPUTS.diagram.safeParse({ ...steps, success: { ways: [{ end: "a", steps: [], more: true }] } }).success, "an extra key on a way");
+});
+
+// A flow that marks no end is answered with no way, and with its file no element on the path:
+// the answer the meta-model gives once the example's marks are taken off.
+test("a flow with no marked end answers an empty success path that the schema takes", () => {
+  const s = exampleSnapshot();
+  for (const e of s.entities) if (e.type === "step") delete e.fields.outcome;
+  const id = s.entities.find((e) => e.type === "flow" && e.name === "Build a change").id;
+  const bare = diagram(s, { shape: "steps", id }), withFile = diagram(s, { shape: "steps", id, file: true });
+  assert.deepEqual([bare.success, withFile.success], [{ ways: [] }, { ways: [], elements: [] }]);
+  for (const answer of [bare, withFile]) assert.ok(OUTPUTS.diagram.safeParse(answer).success);
+});
+
 // The parser attaches a stamp when either `kind` or `start` is set, never only when both are, so
 // an entity with a start and no kind, or a kind and no start, legitimately carries a stamp with
 // null in the other field; a schema that required both would refuse those real answers.

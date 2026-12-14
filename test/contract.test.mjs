@@ -284,14 +284,23 @@ test("a flow's steps answer in the schema over the example, with its file where 
   const d = checkAnswer("diagram", await client.callTool({ name: "diagram", arguments: { shape: "steps", id } }));
   assert.deepEqual([d.shape, d.title, d.nodes.length, d.links.length, d.path.length, d.asks.length, d.messages.length, d.omitted], ["steps", "Build a change", 9, 11, 8, 1, 1, 0]);
   assert.ok(!("xml" in d) && !("elements" in d));
+  // The example marks the flow's one good end, so its success path is one way, round neither
+  // the findings nor the loop back to the suite.
+  const B = (slug) => idAt(s, `flows/build-a-change/steps/${slug}`);
+  assert.deepEqual(d.success, { ways: [{ end: B("change-handed-to-release"), steps: ["specification-approved", "write-the-change", "run-the-suite", "review-the-change", "write-the-draft-page", "read-the-draft-page", "change-handed-to-release"].map(B) }] });
   const f = checkAnswer("diagram", await client.callTool({ name: "diagram", arguments: { shape: "steps", id, file: true } }));
   assert.ok(f.xml.startsWith("<?xml"), f.xml.slice(0, 40));
   assert.equal(f.elements.length, 22);
   assert.equal(f.mermaid, d.mermaid);
+  assert.deepEqual(f.success.ways, d.success.ways);
+  assert.ok(f.success.elements.length > 0 && f.success.elements.every((e) => f.xml.includes(`id="${e}"`)), "every id on the path is the file's");
+  assert.equal(new Set(f.success.elements).size, f.success.elements.length, "each id on the path once");
   const { error } = checkAnswer("diagram", await client.callTool({ name: "diagram", arguments: { shape: "steps", id: idAt(s, "processes/delivery/phases/specify") } }));
   assert.deepEqual([error.code, error.details], ["cannot_draw", { shape: "steps", reason: "unrealized", nodes: 0, limit: 50 }]);
   const other = checkAnswer("diagram", await client.callTool({ name: "diagram", arguments: { shape: "process", id: idAt(s, "processes/delivery"), file: true } }));
   assert.deepEqual([other.error.code, other.error.details], ["invalid_argument", { argument: "file", reason: "not taken by process" }]);
+  const process = checkAnswer("diagram", await client.callTool({ name: "diagram", arguments: { shape: "process", id: idAt(s, "processes/delivery") } }));
+  assert.ok(!("success" in process), "a success path is a flow's alone");
   await client.close();
   const without = await connect(instanceSnapshot());
   const r = checkAnswer("diagram", await without.callTool({ name: "diagram", arguments: { shape: "steps", id: "nothing/here" } }));
