@@ -294,6 +294,7 @@ test("a flow's steps answer in the schema over the example, with its file where 
   assert.equal(f.mermaid, d.mermaid);
   assert.deepEqual(f.success.ways, d.success.ways);
   assert.ok(f.success.elements.length > 0 && f.success.elements.every((e) => f.xml.includes(`id="${e}"`)), "every id on the path is the file's");
+  assert.equal(new Set(f.success.elements).size, f.success.elements.length, "each id on the path once");
   const { error } = checkAnswer("diagram", await client.callTool({ name: "diagram", arguments: { shape: "steps", id: idAt(s, "processes/delivery/phases/specify") } }));
   assert.deepEqual([error.code, error.details], ["cannot_draw", { shape: "steps", reason: "unrealized", nodes: 0, limit: 50 }]);
   const other = checkAnswer("diagram", await client.callTool({ name: "diagram", arguments: { shape: "process", id: idAt(s, "processes/delivery"), file: true } }));
