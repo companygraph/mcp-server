@@ -637,6 +637,7 @@ export declare function search(s: Snapshot, query: string, { match, type, owner,
 }): {
     query: string;
     match: "name" | "text" | "words";
+    fallback?: true;
     words?: {
         word: string;
         stem: string;

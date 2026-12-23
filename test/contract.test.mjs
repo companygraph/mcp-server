@@ -78,6 +78,14 @@ for (const [label, s] of FIXTURES) {
     await client.close();
   });
 
+  test(`${label}: a text search that finds no substring answers by words, inside the schema`, async () => {
+    const client = await connect(s);
+    const r = checkAnswer("search", await client.callTool({ name: "search", arguments: { query: "contexts bounded" } }));
+    assert.deepEqual([r.match, r.fallback, r.words.map((w) => w.word)], ["words", true, ["contexts", "bounded"]]);
+    assert.ok(r.page.total > 0);
+    await client.close();
+  });
+
   test(`${label}: a walk over the pages is the whole list, at any page size`, async () => {
     const client = await connect(s);
     async function walk(name, args, limit) {
