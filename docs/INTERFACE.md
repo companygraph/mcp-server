@@ -1011,7 +1011,7 @@ Optional `entity`, an id or an address; `direction` (`out`, `in` or `both`, rela
 
 ### `search`
 
-`query`; optional `match`; `type`, to keep one type's entities; `owner`, an id or an address, to keep one owner's; `limit` and `cursor`. `match: "text"`, the default, is a case-insensitive substring over name, tagline, fields, section text and table cells. `match: "name"` is the exact canonical name, case-insensitive, across types. `match: "words"` cuts the query into words, reduces each to its stem and keeps every entity whose name, tagline, fields, section text or table cells hold every required stem, anywhere: the words need not stand together or in one place. A word is a run of letters and digits, lowered, with diacritics folded and a possessive's apostrophe-s dropped, so "the owner's" asks for owner. The stemmer is Porter's algorithm for English, which joins the inflections of one word and not its relatives, so deciding meets decide and decided, and decision meets neither. A stem that occurs in more than half of the model's entities is common: it is reported and not required, and a query of common stems alone is held to all of them. A function word outside that set is required like any other, so a client sends the words that carry the meaning and leaves the rest out. A query with no words is refused as `invalid_argument` on `query`. `matched` says where each result hit: `where` is one of `name`, `tagline`, `field`, `section` or `table`, and `key` the field or section heading, null for the first two; in words mode it names each place where a required stem occurs. Results whose name matched come first, then all are ordered by type, name and address: past that one tier a listing, not a ranking, so an entity named by a common word stands before everything that merely mentions it. A result's name is under `title`, as it is for `fetch`, because some clients call only these two tools and require that field. An entity carries `created` where its id is a UUID version 7, as under `list_entities`.
+`query`; optional `match`; `type`, to keep one type's entities; `owner`, an id or an address, to keep one owner's; `limit` and `cursor`. `match: "text"`, the default, is a case-insensitive substring over name, tagline, fields, section text and table cells; where it finds no entity, the same query is run as `match: "words"`, with the same `type`, `owner`, `limit` and `cursor`, and what that finds is the answer. Such an answer carries `match: "words"`, the mode that answered, and `fallback: true`, which says that the substring found nothing; where the words find nothing either, it is the empty page under `match: "text"`. `name` and `words` never fall back. `match: "name"` is the exact canonical name, case-insensitive, across types. `match: "words"` cuts the query into words, reduces each to its stem and keeps every entity whose name, tagline, fields, section text or table cells hold every required stem, anywhere: the words need not stand together or in one place. A word is a run of letters and digits, lowered, with diacritics folded and a possessive's apostrophe-s dropped, so "the owner's" asks for owner. The stemmer is Porter's algorithm for English, which joins the inflections of one word and not its relatives, so deciding meets decide and decided, and decision meets neither. A stem that occurs in more than half of the model's entities is common: it is reported and not required, and a query of common stems alone is held to all of them. A function word outside that set is required like any other, so a client sends the words that carry the meaning and leaves the rest out. A query with no words is refused as `invalid_argument` on `query`. `matched` says where each result hit: `where` is one of `name`, `tagline`, `field`, `section` or `table`, and `key` the field or section heading, null for the first two; in words mode it names each place where a required stem occurs. Results whose name matched come first, then all are ordered by type, name and address: past that one tier a listing, not a ranking, so an entity named by a common word stands before everything that merely mentions it. A result's name is under `title`, as it is for `fetch`, because some clients call only these two tools and require that field. An entity carries `created` where its id is a UUID version 7, as under `list_entities`.
 
 ```json
 {
@@ -1073,7 +1073,7 @@ Optional `entity`, an id or an address; `direction` (`out`, `in` or `both`, rela
 
 ### `search` with `words`
 
-The same tool in its third mode. Beside `query` and `match` the answer carries `words`, one `{word, stem, common}` per word of the query in the query's order: what the server read, what it searched for, and whether the stem was too common in this model to be required. The field is absent in the other two modes.
+The same tool in its third mode. Beside `query` and `match` the answer carries `words`, one `{word, stem, common}` per word of the query in the query's order: what the server read, what it searched for, and whether the stem was too common in this model to be required. The field is absent from an answer whose `match` is one of the other two modes.
 
 ```json
 {
@@ -1134,6 +1134,85 @@ The same tool in its third mode. Beside `query` and `match` the answer carries `
           {
             "where": "section",
             "key": "Summary"
+          }
+        ]
+      }
+    ],
+    "page": {
+      "total": 2,
+      "returned": 2,
+      "hasMore": false,
+      "nextCursor": null
+    },
+    "model": {
+      "commit": "0123456789abcdef0123456789abcdef01234567",
+      "repo": "companygraph/meta-model",
+      "core": "0.0.0",
+      "parser": "v0.0.0"
+    }
+  }
+}
+```
+
+### `search` falling back to `words`
+
+The same tool asked in its default mode for words that stand apart in the model. No text holds "contexts bounded" as it is written, so the words answered: `match` is `words`, `fallback` is true, and the rest is what `match: "words"` answers to the same query. `fallback` is absent from every other answer.
+
+```json
+{
+  "tool": "search",
+  "arguments": {
+    "query": "contexts bounded",
+    "limit": 2
+  },
+  "answer": {
+    "query": "contexts bounded",
+    "match": "words",
+    "fallback": true,
+    "words": [
+      {
+        "word": "contexts",
+        "stem": "context",
+        "common": false
+      },
+      {
+        "word": "bounded",
+        "stem": "bound",
+        "common": false
+      }
+    ],
+    "results": [
+      {
+        "id": "01a02f53-2408-7291-ac16-087fcdee4d71",
+        "title": "Mira Halvorsen",
+        "type": "profile",
+        "owner": null,
+        "tagline": "Backend engineer who ended up owning the parts nobody else wanted to.",
+        "created": "2026-08-23T15:52:53.000Z",
+        "url": "https://github.com/companygraph/meta-model/blob/0123456789abcdef0123456789abcdef01234567/example/model/profiles/mira-halvorsen/mira-halvorsen.md",
+        "matched": [
+          {
+            "where": "table",
+            "key": "Evidence"
+          }
+        ]
+      },
+      {
+        "id": "01a0a6b8-7e80-7c97-aab2-32e4469383db",
+        "title": "Backend Engineer",
+        "type": "seat",
+        "owner": null,
+        "tagline": "The seat that keeps the services the product runs on correct, and answers for them when they are not.",
+        "created": "2026-09-15T20:18:24.000Z",
+        "url": "https://github.com/companygraph/meta-model/blob/0123456789abcdef0123456789abcdef01234567/example/model/seats/backend-engineer.md",
+        "matched": [
+          {
+            "where": "section",
+            "key": "What it takes"
+          },
+          {
+            "where": "section",
+            "key": "What it never does"
           }
         ]
       }

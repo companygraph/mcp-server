@@ -26,6 +26,10 @@ test("the two retrieval tools each say when, and name the other", () => {
   assert.match(of("fetch"), /\bget_entity\b/);
 });
 
+test("search says that a text search falls back to the words", () => {
+  assert.match(of("search"), /else the words, with `fallback`/);
+});
+
 test("fetch says id or address, like the other entity-taking tools", () => {
   assert.match(of("fetch"), /id.{0,10}or address/);
 });

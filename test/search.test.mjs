@@ -110,7 +110,7 @@ test("Deciding well finds the value Decide well over build fast and the profile 
   const profile = r.results.find((x) => x.id === "profiles/nils-aker");
   assert.deepEqual(value.matched, [{ where: "name", key: null }]);
   assert.deepEqual(profile.matched, [{ where: "tagline", key: null }]);
-  assert.equal(search(exampleSnapshot(), "Deciding well").results.length, 0, "the substring finds neither");
+  assert.equal(search(withHeadlines(), "Deciding well", { type: "value" }).fallback, true, "the substring finds no value, so the words were tried");
 });
 
 test("validated in the open finds the experience whose bullets hold validation, open and ideas, and not the one short of ideas", () => {
@@ -185,6 +185,79 @@ test("a possessive asks for its noun, so the apostrophe narrows nothing", () => 
   assert.deepEqual(owned.words.map((w) => w.word), ["the", "company", "billing"]);
   assert.deepEqual(owned.results.map((x) => x.id), plain.results.map((x) => x.id));
   assert.ok(owned.page.total > 0);
+});
+
+// The question a visitor put to the chat on 2026-12-16, one word short of the title it asks for.
+function withDiagramTitle() {
+  const { files, schemas } = exampleFiles();
+  files.set("profiles/nils-aker/nils-aker.md", "---\nsource: Local\nnature: human\n---\n\n# Nils Aker\n\n> One person.\n\n## Summary\n\nOne person.\n");
+  files.set("profiles/nils-aker/experiences/2024-no-diagram.md", "---\nsource: Local\nkind: Role\nstart: 2024-01\n---\n\n# We never drew a single diagram\n\n> A year of plain pages.\n\n## Achievements\n\n### Results\n\n- Wrote it down.\n");
+  return buildSnapshot({ files, schemas, sub: "example/model/", commit: COMMIT, repo: "companygraph/meta-model", parserTag: PARSER });
+}
+const DIAGRAM = "profiles/nils-aker/experiences/2024-no-diagram";
+const NOTHING = { total: 0, returned: 0, hasMore: false, nextCursor: null };
+
+test("a substring that is found is the whole answer, and the words are never tried", () => {
+  const r = search(withDiagramTitle(), "drew a single diagram");
+  assert.deepEqual(r.results.map((x) => x.id), [DIAGRAM]);
+  assert.deepEqual([r.match, "words" in r, "fallback" in r], ["text", false, false]);
+  // Where the words would find more than the substring, the substring's answer still stands alone.
+  const { snapshot } = withBoundary();
+  const one = search(snapshot, "boundary 7", { limit: 200 });
+  assert.equal("fallback" in one, false);
+  assert.ok(one.results.every((x) => x.title.toLowerCase().includes("boundary 7")));
+});
+
+test("a text search that finds no substring answers by words and says so, whether text is named or left out", () => {
+  const d = withDiagramTitle();
+  const q = "we never drew a diagram";
+  const r = search(d, q);
+  assert.deepEqual(r.results.map((x) => x.id), [DIAGRAM]);
+  assert.deepEqual([r.query, r.match, r.fallback], [q, "words", true]);
+  assert.deepEqual(search(d, q, { match: "text" }), r);
+  const { fallback: _, ...rest } = r;
+  assert.deepEqual(rest, search(d, q, { match: "words" }), "but for the field, it is the words answer");
+  assert.ok(OUTPUTS.search.safeParse(JSON.parse(JSON.stringify(r))).success);
+});
+
+test("name and words never fall back, and words asked for carries no fallback", () => {
+  const d = withDiagramTitle();
+  const named = search(d, "we never drew a diagram", { match: "name" });
+  assert.deepEqual([named.page, named.match, "fallback" in named], [NOTHING, "name", false]);
+  assert.equal("fallback" in search(d, "we never drew a diagram", { match: "words" }), false);
+});
+
+test("words the model does not hold, and a query of punctuation alone, are the substring's empty page", () => {
+  for (const q of ["zzzz qqqq", "we never drew a zzzz", "… — ..."]) {
+    const r = search(withDiagramTitle(), q);
+    assert.deepEqual([r.results, r.page, r.match, "words" in r, "fallback" in r], [[], NOTHING, "text", false, false], q);
+  }
+});
+
+test("type and owner keep their filter through the fallback", () => {
+  const d = withDiagramTitle();
+  const q = "we never drew a diagram";
+  assert.deepEqual(search(d, q, { type: "experience", owner: "profiles/nils-aker" }).results.map((x) => x.id), [DIAGRAM]);
+  for (const filter of [{ type: "value" }, { owner: MIRA }]) {
+    const r = search(d, q, filter);
+    assert.deepEqual([r.page, r.match, "fallback" in r], [NOTHING, "text", false]);
+  }
+});
+
+test("a walk over a fallback's pages is the whole list once", () => {
+  const { snapshot, added } = withBoundary();
+  const seen = [];
+  let cursor, pages = 0;
+  do {
+    const r = search(snapshot, "glorp florp", { limit: 40, cursor });
+    assert.equal(r.fallback, true);
+    seen.push(...r.results.map((x) => x.id));
+    cursor = r.page.nextCursor ?? undefined;
+    pages++;
+  } while (cursor);
+  assert.ok(pages > 1);
+  assert.equal(new Set(seen).size, seen.length);
+  assert.equal(seen.length, added - 1);
 });
 
 test("an entity whose name matched stands first, before every entity that only mentions it, and the rest keep their order", () => {

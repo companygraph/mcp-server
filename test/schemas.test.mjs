@@ -13,6 +13,16 @@ test("every tool has an output schema, and no schema is left without a tool", ()
   for (const t of TOOLS) assert.equal(t.output, OUTPUTS[t.name], t.name);
 });
 
+test("fallback stands only beside match words, and is only ever true", () => {
+  const { fallback: _, ...words } = /** @type {any} */ (model.search(exampleSnapshot(), "contexts bounded", { match: "words" }));
+  const text = model.search(exampleSnapshot(), "zzzz qqqq");
+  const ok = (a) => OUTPUTS.search.safeParse(JSON.parse(JSON.stringify(a))).success;
+  assert.ok(ok(words) && ok({ ...words, fallback: true }));
+  assert.ok(ok(text));
+  assert.ok(!ok({ ...text, fallback: true }), "a text answer with fallback is refused");
+  assert.ok(!ok({ ...words, fallback: false }), "fallback is true or absent");
+});
+
 test("the queries' own answers satisfy their schemas, on both fixtures", () => {
   for (const s of [exampleSnapshot(), instanceSnapshot()]) {
     const answers = {

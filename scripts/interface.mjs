@@ -35,6 +35,7 @@ export const EXAMPLES = {
   "`find_evidence`": { name: "find_evidence", arguments: { skill: DDD } },
   "`search`": { name: "search", arguments: { query: "bounded context", limit: 2 } },
   "`search` with `words`": { name: "search", arguments: { query: "decided the billing contexts", match: "words", limit: 2 } },
+  "`search` falling back to `words`": { name: "search", arguments: { query: "contexts bounded", limit: 2 } },
   "`fetch`": { name: "fetch", arguments: { id: DDD } },
   "`diagram`": { name: "diagram", arguments: { shape: "process", id: idAt(example, "processes/delivery") } },
   "`diagram` of a context": { name: "diagram", contexts: true, arguments: { shape: "context", id: CONTEXT_ID } },

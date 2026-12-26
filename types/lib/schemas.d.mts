@@ -463,6 +463,7 @@ export declare const OUTPUTS: {
             text: "text";
             words: "words";
         }>;
+        fallback: z.ZodOptional<z.ZodLiteral<true>>;
         words: z.ZodOptional<z.ZodArray<z.ZodObject<{
             word: z.ZodString;
             stem: z.ZodString;

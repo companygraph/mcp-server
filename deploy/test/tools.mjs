@@ -11,6 +11,7 @@ import { Client, InMemoryTransport } from "@modelcontextprotocol/client";
 import { createServer } from "../../lib/server.mjs";
 import { listTypes, describeSchema, listEntities, getEntityById } from "../../lib/model.mjs";
 import { sampleCalls, checkAnswer } from "../../lib/contract.mjs";
+import { words } from "../../lib/words.mjs";
 import { source, snapshot } from "../build/config.mjs";
 import { installedParser } from "../../lib/pin.mjs";
 
@@ -87,6 +88,24 @@ export function registerToolsTests() {
     assert.equal(r.match, "words");
     assert.ok(r.words.length > 0 && r.words.every((/** @type {{ stem: unknown; common: unknown }} */ w) => typeof w.stem === "string" && typeof w.common === "boolean"));
     assert.ok(r.results.some((/** @type {{ id: string }} */ x) => x.id === s.rootId));
+    await client.close();
+  });
+
+  // The fallback reaches a deployment the same way. The query is a name of this snapshot with its
+  // words turned round, taken where no text of the snapshot holds it so: the substring finds
+  // nothing, and the entity holds every word of its own name.
+  test("a text search that finds no substring answers by words over this snapshot", async (t) => {
+    const all = JSON.stringify(s.entities).toLowerCase();
+    const turned = s.entities.map((e) => ({ e, query: words(e.name).reverse().join(" ") }));
+    const pick = turned.find(({ query }) => query.includes(" ") && !all.includes(query));
+    if (!pick) return t.skip("no name of this instance is absent from it with its words turned round");
+    const [a, b] = InMemoryTransport.createLinkedPair();
+    await createServer(s).connect(a);
+    const client = new Client({ name: "test", version: "0" });
+    await client.connect(b);
+    const r = checkAnswer("search", await client.callTool({ name: "search", arguments: { query: pick.query, type: pick.e.type, limit: 200 } }));
+    assert.deepEqual([r.match, r.fallback], ["words", true], pick.query);
+    assert.ok(r.results.some((/** @type {{ id: string }} */ x) => x.id === pick.e.id), pick.query);
     await client.close();
   });
 
